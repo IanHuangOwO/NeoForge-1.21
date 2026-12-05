@@ -170,9 +170,15 @@ public class AltarBlockEntity extends BlockEntity {
         return fixed.size();
     }
 
+    /** The most ribbons drawn for one enchant; a high level drains hundreds of books, too many to draw each frame. */
+    private static final int MAX_RIBBONS = 24;
+
+    /** The book fronts of {@code list}, or of {@link #MAX_RIBBONS} feeds spread evenly over it when it is longer. */
     private List<Vec3> sources(List<Feed> list) {
         List<Vec3> out = new ArrayList<>();
-        for (Feed f : list) {
+        int shown = Math.min(list.size(), MAX_RIBBONS);
+        for (int i = 0; i < shown; i++) {
+            Feed f = list.get(i * list.size() / shown);
             if (f.book() < 0 || f.book() >= books.size()) continue;
             Book b = books.get(f.book());
             out.add(ShelfSlot.front(b.shelf(), level.getBlockState(b.shelf()), b.slot()));
@@ -397,7 +403,7 @@ public class AltarBlockEntity extends BlockEntity {
     }
 
     /**
-     * Rolls the next enchant in the queue and starts charging it: its rolled level times its rarity weight times the cost per level, drawn from the picked
+     * Rolls the next enchant in the queue and starts charging it: its cost at the rolled level ({@link Balance.Altar#cost}), drawn from the picked
      * books in order, each giving only what is still needed ({@link AltarPower#allot}). An enchant that rolls nothing, or that clashes
      * with one fixed just now, is skipped. When the queue is empty the enchanting ends.
      */
@@ -426,7 +432,7 @@ public class AltarBlockEntity extends BlockEntity {
             for (int i = 0; i < taken.length; i++) if (taken[i] > 0) feeds.add(new Feed(i, taken[i]));
             current = id;
             currentLevel = rolled;
-            enter(AltarSpin.CHARGE, AltarSpin.chargeTicks(feeds.size(), Balance.current().altar().drainTicksPerBook()));
+            enter(AltarSpin.CHARGE, AltarSpin.chargeTicks(feeds.size(), Balance.current().altar().drainTicksPerBook(), Balance.current().altar().maxChargeTicks()));
             return;
         }
         stop(null);

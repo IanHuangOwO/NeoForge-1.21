@@ -1,6 +1,10 @@
 package com.mamechin.enchantmod.multiblock;
 
+import com.mamechin.enchantmod.items.quill.CreativeQuill;
 import com.mamechin.enchantmod.registry.ModTags;
+
+import java.util.Map;
+import java.util.function.Supplier;
 import com.mamechin.enchantmod.blocks.altar.AltarBlockEntity;
 
 import net.minecraft.core.BlockPos;
@@ -14,6 +18,7 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,7 +26,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * A multiblock core (spinning wheel, glass sphere). It can show a build guide: a quill on the unformed core turns the guide on or off
  * (synced, saved), and forming turns it off; the core's renderer draws the missing blocks as ghosts while it is on. It also remembers
- * the altar whose scan last linked it (synced), so the renderer can follow that altar's enchanting.
+ * the altar whose scan last linked it (synced), so the renderer can follow that altar's enchanting. Shift and right click with the
+ * creative quill builds the missing blocks and forms it.
  */
 public abstract class GuidedCoreBlockEntity extends BlockEntity {
     private boolean guide;
@@ -51,9 +57,22 @@ public abstract class GuidedCoreBlockEntity extends BlockEntity {
         sync();
     }
 
-    /** The core block's quill click: toggles the guide of an unformed core. */
-    public static ItemInteractionResult toggle(ItemStack held, boolean formed, Level level, BlockPos pos, Player player) {
+    /**
+     * The core block's quill click on an unformed core: toggles the guide, or with the creative quill and shift places the block the
+     * {@code blueprint} wants in every cell, replacing whatever was there (no drops), then runs {@code form}.
+     */
+    public static ItemInteractionResult use(ItemStack held, boolean formed, Level level, BlockPos pos, Player player, Supplier<Map<BlockPos, Block>> blueprint, Runnable form) {
         if (!held.is(ModTags.QUILLS) || formed || !(level.getBlockEntity(pos) instanceof GuidedCoreBlockEntity core)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (held.getItem() instanceof CreativeQuill && player.isShiftKeyDown()) {
+            if (!level.isClientSide) {
+                for (var cell : blueprint.get().entrySet()) {
+                    if (!level.getBlockState(cell.getKey()).is(cell.getValue())) level.setBlock(cell.getKey(), cell.getValue().defaultBlockState(), 3);
+                }
+                form.run();
+                player.displayClientMessage(Component.translatable("message.enchantmod.guide.built"), true);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!level.isClientSide) {
             core.setGuide(!core.guide);
             player.displayClientMessage(Component.translatable(core.guide ? "message.enchantmod.guide.on" : "message.enchantmod.guide.off"), true);

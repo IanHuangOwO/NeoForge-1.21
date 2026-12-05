@@ -7,9 +7,10 @@ import org.junit.jupiter.api.Test;
 class AltarSpinTest {
     @Test
     void higherLevelsTakeLongerAndHigherTiersFaster() {
-        assertEquals(60, AltarSpin.chargeTicks(1, 60), "one book: 3 s");
-        assertEquals(180, AltarSpin.chargeTicks(3, 60), "three books: 9 s");
-        assertEquals(1, AltarSpin.chargeTicks(0, 60), "never zero ticks");
+        assertEquals(60, AltarSpin.chargeTicks(1, 60, 1200), "one book: 3 s");
+        assertEquals(180, AltarSpin.chargeTicks(3, 60, 1200), "three books: 9 s");
+        assertEquals(1, AltarSpin.chargeTicks(0, 60, 1200), "never zero ticks");
+        assertEquals(1200, AltarSpin.chargeTicks(546, 100, 1200), "many books: capped at 60 s");
     }
 
     @Test

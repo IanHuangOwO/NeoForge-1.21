@@ -4,10 +4,12 @@
     "ramp_down_ticks": 40
   },
   "cost": {
-    "power_per_level": 2
+    "power_per_level": 2,
+    "level_growth": 1.19
   },
   "drain_ticks_per_book": 100,
-  "books_per_shelf": 1,
+  "max_charge_ticks": 1200,
+  "books_per_shelf": 6,
   "max_allays": -1,
   "scan": [
     { "radius": 8, "min_y": -13, "max_y": 13 },

@@ -26,10 +26,10 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
     public record Area(int radius, int minY, int maxY) {}
 
     /**
-     * Spin timing in ticks, the scan area per tier (index = tier; a higher tier uses the last), the cost per enchant level the cube
-     * can reach, how many books one shelf gives, how many allays one altar can bind (-1 = no limit), and the book weights: rarity name to power per level, enchantment id to rarity name.
+     * Spin timing in ticks, the longest one enchant charges, the scan area per tier (index = tier; a higher tier uses the last), the cost
+     * per enchant level and how much it grows with each level, how many books one shelf gives, how many allays one altar can bind (-1 = no limit), and the book weights: rarity name to power per level, enchantment id to rarity name.
      */
-    public record Altar(int rampUp, int rampDown, int drainTicksPerBook, int costPerLevel, int booksPerShelf, int maxAllays, List<Area> scan,
+    public record Altar(int rampUp, int rampDown, int drainTicksPerBook, int maxChargeTicks, int costPerLevel, double levelGrowth, int booksPerShelf, int maxAllays, List<Area> scan,
             Map<String, Integer> rarities, Map<String, String> enchantments, String defaultRarity) {
         /** Power per level of the enchantment {@code id} ("namespace:path"): its rarity's weight, else the default rarity's, else 1. */
         public int weight(String id) {
@@ -38,9 +38,17 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
             return w == null ? 1 : w;
         }
 
-        /** Power it takes to apply {@code id} at {@code level}: level x rarity weight x the cost per level (author, 2026-11-24: more than a book of it gives). */
+        /** The most one enchant can cost, so that a cube's enchants always add up within an int. */
+        private static final int MAX_COST = 10_000_000;
+
+        /**
+         * Power it takes to apply {@code id} at {@code level}, rounded up: level x rarity weight x growth^(level - 1) x the cost per level
+         * (author, 2026-12-04: exponential, Efficiency XXV about 100 player levels of XP; what a book gives stays linear).
+         */
         public int cost(String id, int level) {
-            return level * weight(id) * costPerLevel;
+            if (level <= 0) return 0;
+            double cost = (double) level * weight(id) * costPerLevel * Math.pow(levelGrowth, level - 1);
+            return (int) Math.min(MAX_COST, Math.ceil(cost - 1e-9));
         }
 
         public Area area(int tier) {
@@ -70,9 +78,9 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
 
     /**
      * A Yggdrasil growth stage (author, 2026-11-23): its name (lang key {@code item.enchantmod.yggdrasil.<name>}), the age it starts at,
-     * the XP points each year of growth costs, the XP points one refilled enchant level costs, and the seconds between refill checks.
+     * the XP points each year of growth costs, the XP points each enchant power a refill adds costs, and the seconds between refill checks.
      */
-    public record Stage(String name, int age, int yearCost, int xpPerLevel, int checkSeconds) {}
+    public record Stage(String name, int age, int yearCost, int xpPerPower, int checkSeconds) {}
 
     /** The Yggdrasil: game ticks per year of age, and its stages in rising age, the first at 0. */
     public record Yggdrasil(int ticksPerYear, List<Stage> stages) {
@@ -91,7 +99,7 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
     /** Ticks the press takes per template (the stroke animation is played to fit). */
     public record Press(int ticksPerTemplate) {}
 
-    public static final Altar DEFAULT_ALTAR = new Altar(60, 40, 100, 2, 1, -1,
+    public static final Altar DEFAULT_ALTAR = new Altar(60, 40, 100, 1200, 2, 1.19, 6, -1,
             List.of(new Area(8, -13, 13), new Area(16, -15, 15), new Area(32, -17, 17)), Map.of(), Map.of(), "");
     public static final Press DEFAULT_PRESS = new Press(20);
     public static final Books DEFAULT_BOOKS = new Books(true, List.of(2, 4, 16));
@@ -170,6 +178,18 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
         return fallback;
     }
 
+    /** A number field of {@code o}, at least {@code min}, or {@code fallback} (with a warning when present but wrong). */
+    private static double number(JsonObject o, String key, double fallback, double min, String where, Consumer<String> warn) {
+        if (o == null || !o.has(key)) return fallback;
+        try {
+            double v = o.get(key).getAsDouble();
+            if (v >= min && Double.isFinite(v)) return v;
+        } catch (RuntimeException ignored) {
+        }
+        warn.accept(where + "." + key + " ignored: needs a number of " + min + " or more");
+        return fallback;
+    }
+
     private static JsonObject child(JsonObject o, String key, String where, Consumer<String> warn) {
         if (!o.has(key)) return null;
         if (o.get(key).isJsonObject()) return o.getAsJsonObject(key);
@@ -183,7 +203,9 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
         int rampUp = integer(spin, "ramp_up_ticks", d.rampUp(), 1, "altar.spin", warn);
         int rampDown = integer(spin, "ramp_down_ticks", d.rampDown(), 1, "altar.spin", warn);
         int drainTicksPerBook = integer(o, "drain_ticks_per_book", d.drainTicksPerBook(), 1, "altar", warn);
+        int maxChargeTicks = integer(o, "max_charge_ticks", d.maxChargeTicks(), 1, "altar", warn);
         int costPerLevel = integer(cost, "power_per_level", d.costPerLevel(), 0, "altar.cost", warn);
+        double levelGrowth = number(cost, "level_growth", d.levelGrowth(), 1, "altar.cost", warn);
         int booksPerShelf = integer(o, "books_per_shelf", d.booksPerShelf(), 1, "altar", warn);
         int maxAllays = integer(o, "max_allays", d.maxAllays(), -1, "altar", warn);
 
@@ -237,7 +259,7 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
             }
         }
         if (!defaultRarity.isEmpty() && !rarities.containsKey(defaultRarity)) warn.accept("altar.default_rarity " + defaultRarity + " is unknown; unlisted enchantments are worth 1");
-        return new Altar(rampUp, rampDown, drainTicksPerBook, costPerLevel, booksPerShelf, maxAllays, scan, Map.copyOf(rarities), Map.copyOf(enchantments), defaultRarity);
+        return new Altar(rampUp, rampDown, drainTicksPerBook, maxChargeTicks, costPerLevel, levelGrowth, booksPerShelf, maxAllays, scan, Map.copyOf(rarities), Map.copyOf(enchantments), defaultRarity);
     }
 
     private static Map<String, Cube> cubes(JsonObject o, Consumer<String> warn) {
@@ -330,8 +352,8 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
                 for (JsonElement e : o.getAsJsonArray("stages")) {
                     JsonObject s = e.getAsJsonObject();
                     Stage stage = new Stage(s.get("name").getAsString(), s.get("age").getAsInt(), s.get("year_cost").getAsInt(),
-                            s.get("xp_per_level").getAsInt(), s.get("check_seconds").getAsInt());
-                    if (stage.yearCost() < 0 || stage.xpPerLevel() < 0 || stage.checkSeconds() < 1) throw new IllegalArgumentException(stage.name() + " has a negative cost or a check under 1 second");
+                            s.get("xp_per_power").getAsInt(), s.get("check_seconds").getAsInt());
+                    if (stage.yearCost() < 0 || stage.xpPerPower() < 0 || stage.checkSeconds() < 1) throw new IllegalArgumentException(stage.name() + " has a negative cost or a check under 1 second");
                     if (list.isEmpty() ? stage.age() != 0 : stage.age() <= list.get(list.size() - 1).age()) throw new IllegalArgumentException("ages must start at 0 and rise");
                     list.add(stage);
                 }

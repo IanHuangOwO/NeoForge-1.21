@@ -1,5 +1,7 @@
 package com.mamechin.enchantmod.multiblock.sphere;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import com.mamechin.enchantmod.multiblock.Multiblock;
 import com.mamechin.enchantmod.registry.ModBlocks;
 import com.mojang.serialization.MapCodec;
@@ -62,10 +64,19 @@ public class SphereCoreBlock extends Block implements EntityBlock {
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
-    /** A quill on the unformed core shows or hides the build guide. */
+    /** A quill on the unformed core shows or hides the build guide; the creative quill with shift builds the sphere. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return GuidedCoreBlockEntity.toggle(held, state.getValue(FORMED), level, pos, player);
+        return GuidedCoreBlockEntity.use(held, state.getValue(FORMED), level, pos, player, () -> blueprint(pos), () -> tryForm(level, pos));
+    }
+
+    /** The block each cell of an unformed sphere needs: glass on the shell, waxed copper on the rings. */
+    static Map<BlockPos, Block> blueprint(BlockPos core) {
+        Map<BlockPos, Block> cells = new LinkedHashMap<>();
+        for (boolean ring : new boolean[] {false, true}) {
+            for (BlockPos pos : parts(core, ring)) cells.put(pos, SpherePartBlock.original(ring));
+        }
+        return cells;
     }
 
     /** The formed core opens the tree slot (the core sits inside the glass, so the parts open it too: {@link SpherePartBlock}). */

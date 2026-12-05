@@ -113,6 +113,6 @@ public class YggdrasilItem extends Item {
             tooltip.add(Component.translatable("item.enchantmod.yggdrasil.next", stageName(n), n.age()).withStyle(ChatFormatting.DARK_GRAY));
         }
         Balance.Stage s = y.stage(data.age());
-        tooltip.add(Component.translatable("item.enchantmod.yggdrasil.costs", s.yearCost(), s.xpPerLevel(), s.checkSeconds()).withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("item.enchantmod.yggdrasil.costs", s.yearCost(), s.xpPerPower(), s.checkSeconds()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -43,32 +43,34 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Quaternionf;
 
 /**
- * Draws a formed glass sphere from its core (Fable's pack, 2026-11-22, numbers from its README), or the build guide of an unformed one.
- * Always moving, on the core's animation clock (faster while the linked altar spins): the glass shell turns about the vertical once a
- * minute, the 38 gears on it ({@code assets/enchantmod/sphere/gears.json}) tick one tooth a second like clockwork, and the three broken
- * rings each spin, swing their tilt and precess. The glow layers are drawn at full brightness while the altar enchants. Drawn with the block
- * cutout shader and no back-face culling ({@link #CUTOUT_NO_CULL}) so the far panes and the heart show through the glass.
+ * Draws a formed sphere from its core (Fable's open-cage pack, 2026-12-05, numbers from its README), or the build guide of an unformed one.
+ * Always moving, on the core's animation clock (faster while the linked altar spins): the cage turns about the vertical once a
+ * minute, the 32 gears on it ({@code assets/enchantmod/sphere/gears.json}) tick one tooth a second like clockwork, and the seven outer
+ * layers ({@code assets/enchantmod/sphere/layers.json}, Fable's pack of 2026-12-05 that replaced the three rings) each turn about their own axis. The glow layers are drawn at full brightness while the altar enchants. Drawn with the block
+ * cutout shader and no back-face culling ({@link #CUTOUT_NO_CULL}) so the far ribs and gears show through the open cage.
  */
 public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity> {
     public static final ModelResourceLocation SHELL = part("sphere_shell"), SHELL_GLOW = part("sphere_shell_glow");
-    private static final String[] RINGS = {"sphere_ring_a", "sphere_ring_b", "sphere_ring_c"};
-    private static final String[] GEARS = {"sphere_gear_large", "sphere_gear_medium", "sphere_gear_small"};
-    private static final float[] RING_SPIN = {14, -22, 35}, RING_PRECESSION = {5, -8, 11}, RING_TILT = {20, 65, -45}, RING_SWING = {15, 25, 40}, RING_PERIOD = {23, 17, 13};
+    /** The outer cage layers, inside to outside; their axes and speeds come from {@code sphere/layers.json}. */
+    private static final String[] LAYERS = Stream.iterate(1, i -> i + 1).limit(7).map(i -> "sphere_layer_0" + i).toArray(String[]::new);
+    private static final String[] GEARS = {"sphere_gear_xl", "sphere_gear_large", "sphere_gear_medium", "sphere_gear_small"};
     private static final float SHELL_DEGREES_PER_SECOND = 6, GEAR_TOOTH = 0.5236F; // radians per tooth of the large gear
-    /** The Yggdrasil's models by stage index (Fable's pack, 2026-11-23), drawn in the centre while one is in the sphere. */
+    /** The Yggdrasil's models by stage index (Fable's pack, 2026-12-05), drawn in the centre while one is in the sphere. */
     private static final String[] TREE_STAGES = {"seed", "sprout", "sapling", "young_tree", "elder_tree", "yggdrasil"};
     /** The tree turns against the shell (Fable suggests 6 degrees a second; the shell turns the other way at the same rate). */
     private static final float TREE_DEGREES_PER_SECOND = -6, TREE_BOB = 0.05F, TREE_BOB_PERIOD = 6, TREE_SWAY_X = 1.5F, TREE_SWAY_X_PERIOD = 7,
             TREE_SWAY_Z = 1, TREE_SWAY_Z_PERIOD = 9;
+    /** The cage is empty to 2.27 blocks from the centre and the world tree reaches 2.79 with its bob, so it is drawn smaller (Fable's README). */
+    private static final float TREE_SCALE = 0.8F;
 
     /** Every model this renderer draws, for registering as additional models. */
     public static final List<ModelResourceLocation> MODELS = Stream.concat(
-            Stream.of(Stream.of("sphere_shell"), Stream.of(RINGS), Stream.of(GEARS)).flatMap(s -> s).flatMap(name -> Stream.of(part(name), part(name + "_glow"))),
+            Stream.of(Stream.of("sphere_shell"), Stream.of(LAYERS), Stream.of(GEARS)).flatMap(s -> s).flatMap(name -> Stream.of(part(name), part(name + "_glow"))),
             Stream.of(TREE_STAGES).flatMap(name -> Stream.of(tree(name), tree(name + "_glow")))).toList();
 
     /**
-     * Block cutout like the wheel's (lit by the light level only), but without back-face culling so the far panes show through the
-     * glass. The entity no-cull type shaded each face by its normal, and Fable's OBJs have none, so much of the sphere came out dark.
+     * Block cutout like the wheel's (lit by the light level only), but without back-face culling so the far ribs show through the
+     * cage. The entity no-cull type shaded each face by its normal, and Fable's OBJs have none, so much of the sphere came out dark.
      */
     private static final RenderType CUTOUT_NO_CULL = RenderType.create(EnchantMod.MODID + ":sphere_cutout_no_cull", DefaultVertexFormat.BLOCK,
             VertexFormat.Mode.QUADS, RenderType.SMALL_BUFFER_SIZE, true, false, RenderType.CompositeState.builder()
@@ -77,7 +79,10 @@ public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity
 
     private record Gear(ModelResourceLocation model, ModelResourceLocation glow, float x, float y, float z, Quaternionf rotation, float phase, float ratio) {}
 
+    private record Layer(ModelResourceLocation model, ModelResourceLocation glow, float ax, float ay, float az, float degreesPerSecond) {}
+
     private final List<Gear> gears = loadGears();
+    private final List<Layer> layers = loadLayers();
 
     public SphereRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -103,7 +108,26 @@ public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity
                         g.get("phase").getAsFloat(), g.get("ratio").getAsFloat()));
             }
         } catch (Exception ex) {
-            LogUtils.getLogger().warn("Glass sphere gears not loaded from {}: {}", file, ex.toString());
+            LogUtils.getLogger().warn("Sphere gears not loaded from {}: {}", file, ex.toString());
+        }
+        return List.copyOf(list);
+    }
+
+    /** Reads the outer layers' axes and speeds; a layer missing from the file stays still. */
+    private static List<Layer> loadLayers() {
+        ResourceLocation file = ResourceLocation.fromNamespaceAndPath(EnchantMod.MODID, "sphere/layers.json");
+        List<Layer> list = new ArrayList<>();
+        try (Reader reader = Minecraft.getInstance().getResourceManager().openAsReader(file)) {
+            for (JsonElement e : JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("layers")) {
+                JsonObject l = e.getAsJsonObject();
+                JsonArray axis = l.getAsJsonArray("axis");
+                String model = l.get("model").getAsString();
+                list.add(new Layer(part(model), part(model + "_glow"), axis.get(0).getAsFloat(), axis.get(1).getAsFloat(), axis.get(2).getAsFloat(),
+                        l.get("speed_deg_per_s").getAsFloat()));
+            }
+        } catch (Exception ex) {
+            LogUtils.getLogger().warn("Sphere layers not loaded from {}: {}", file, ex.toString());
+            for (String model : LAYERS) list.add(new Layer(part(model), part(model + "_glow"), 0, 1, 0, 0));
         }
         return List.copyOf(list);
     }
@@ -148,15 +172,13 @@ public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity
         }
         pose.popPose();
 
-        for (int i = 0; i < RINGS.length; i++) {
-            float tilt = RING_TILT[i] + RING_SWING[i] * Mth.sin(t * Mth.TWO_PI / RING_PERIOD[i]);
+        // each outer layer turns about its own axis; they keep to separate radii, so they never touch
+        for (Layer l : layers) {
             pose.pushPose();
             pose.translate(0.5, 0.5, 0.5);
-            pose.mulPose(Axis.YP.rotationDegrees(120F * i + RING_PRECESSION[i] * t));
-            pose.mulPose(Axis.XP.rotationDegrees(tilt));
-            pose.mulPose(Axis.YP.rotationDegrees(RING_SPIN[i] * t));
+            pose.mulPose(new Quaternionf().rotateAxis(l.degreesPerSecond() * t * Mth.DEG_TO_RAD, l.ax(), l.ay(), l.az()));
             pose.translate(-0.5, -0.5, -0.5);
-            draw(pose, consumer, part(RINGS[i]), light, glow ? part(RINGS[i] + "_glow") : null);
+            draw(pose, consumer, l.model(), light, glow ? l.glow() : null);
             pose.popPose();
         }
 
@@ -165,7 +187,9 @@ public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity
         if (!tree.isEmpty()) {
             String stage = TREE_STAGES[Mth.clamp(YggdrasilItem.stageIndex(tree), 0, TREE_STAGES.length - 1)];
             pose.pushPose();
-            pose.translate(0.5, 0.5 + TREE_BOB * Mth.sin(t * Mth.TWO_PI / TREE_BOB_PERIOD), 0.5);
+            pose.translate(0.5, 0.5, 0.5);
+            pose.scale(TREE_SCALE, TREE_SCALE, TREE_SCALE);
+            pose.translate(0, TREE_BOB * Mth.sin(t * Mth.TWO_PI / TREE_BOB_PERIOD), 0);
             pose.mulPose(Axis.YP.rotationDegrees(t * TREE_DEGREES_PER_SECOND));
             pose.mulPose(Axis.XP.rotationDegrees(TREE_SWAY_X * Mth.sin(t * Mth.TWO_PI / TREE_SWAY_X_PERIOD)));
             pose.mulPose(Axis.ZP.rotationDegrees(TREE_SWAY_Z * Mth.sin(t * Mth.TWO_PI / TREE_SWAY_Z_PERIOD)));

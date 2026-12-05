@@ -57,7 +57,7 @@ public class SphereScreen extends AbstractContainerScreen<SphereMenu> {
                 stack.getHoverName(),
                 Component.translatable("item.enchantmod.yggdrasil.owner", data.ownerName()),
                 Component.translatable("item.enchantmod.yggdrasil.age", data.age(), data.growth() * 100 / Balance.current().yggdrasil().ticksPerYear()),
-                Component.translatable("container.enchantmod.sphere.refill", stage.xpPerLevel()),
+                Component.translatable("container.enchantmod.sphere.refill", stage.xpPerPower()),
                 Component.translatable("container.enchantmod.sphere.check", stage.checkSeconds())};
         for (Component line : lines) {
             graphics.drawString(font, line, x, y, TEXT, false);

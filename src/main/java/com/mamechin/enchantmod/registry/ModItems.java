@@ -9,6 +9,7 @@ import com.mamechin.enchantmod.items.cube.CubeTier2;
 import com.mamechin.enchantmod.items.inkwell.InkwellTier1;
 import com.mamechin.enchantmod.items.inkwell.InkwellTier0;
 import com.mamechin.enchantmod.items.inkwell.InkwellTier2;
+import com.mamechin.enchantmod.items.quill.CreativeQuill;
 import com.mamechin.enchantmod.items.quill.QuillTier0;
 import com.mamechin.enchantmod.items.quill.QuillTier1;
 import com.mamechin.enchantmod.items.quill.QuillTier2;
@@ -32,6 +33,7 @@ public final class ModItems {
     public static final DeferredItem<QuillTier1> QUILL_TIER1 = ITEMS.registerItem("quill_tier1", QuillTier1::new);
     public static final DeferredItem<InkwellTier1> INKWELL_TIER1 = ITEMS.registerItem("inkwell_tier1", InkwellTier1::new);
     public static final DeferredItem<QuillTier2> QUILL_TIER2 = ITEMS.registerItem("quill_tier2", QuillTier2::new);
+    public static final DeferredItem<CreativeQuill> QUILL_CREATIVE = ITEMS.registerItem("quill_creative", CreativeQuill::new, new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC));
     public static final DeferredItem<InkwellTier2> INKWELL_TIER2 = ITEMS.registerItem("inkwell_tier2", InkwellTier2::new);
     public static final DeferredItem<CubeTier0> ENCHANT_CUBE_TIER0 = ITEMS.registerItem("enchant_cube_tier0", CubeTier0::new);
     public static final DeferredItem<CubeTier1> ENCHANT_CUBE_TIER1 = ITEMS.registerItem("enchant_cube_tier1", CubeTier1::new);

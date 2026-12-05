@@ -1,5 +1,7 @@
 package com.mamechin.enchantmod.multiblock.wheel;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import com.mamechin.enchantmod.multiblock.Multiblock;
 import com.mamechin.enchantmod.registry.ModBlocks;
 import com.mojang.serialization.MapCodec;
@@ -78,10 +80,18 @@ public class WheelCoreBlock extends Block implements EntityBlock {
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
-    /** A quill on the unformed core shows or hides the build guide. */
+    /** A quill on the unformed core shows or hides the build guide; the creative quill with shift builds the wheel. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return GuidedCoreBlockEntity.toggle(held, state.getValue(FORMED), level, pos, player);
+        return GuidedCoreBlockEntity.use(held, state.getValue(FORMED), level, pos, player, () -> blueprint(pos, state.getValue(FACING)), () -> tryForm(level, pos));
+    }
+
+    /** The block each cell of an unformed wheel needs: a frame in every body cell, gold under smooth basalt for the pillars. */
+    static Map<BlockPos, Block> blueprint(BlockPos core, Direction facing) {
+        Map<BlockPos, Block> cells = new LinkedHashMap<>();
+        for (BlockPos pos : bodies(core, facing)) cells.put(pos, ModBlocks.WHEEL_BODY.get());
+        for (BlockPos pos : pillars(core, facing)) cells.put(pos, WheelPillarBlock.original(isPillarBase(core, pos)));
+        return cells;
     }
 
     /** Placing smooth basalt calls no code of ours, so an unformed core tries to form once a second. A formed core needs no ticker. */

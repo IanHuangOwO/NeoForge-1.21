@@ -35,6 +35,24 @@ class BalanceTest {
     }
 
     @Test
+    void costGrowsExponentiallyWithTheLevel() {
+        Balance.Altar altar = Balance.DEFAULT_ALTAR; // every weight 1, like Efficiency
+        assertEquals(0, altar.cost("minecraft:efficiency", 0));
+        assertEquals(2, altar.cost("minecraft:efficiency", 1));
+        assertEquals(21, altar.cost("minecraft:efficiency", 5));
+        assertEquals(96, altar.cost("minecraft:efficiency", 10));
+        assertEquals(1091, altar.cost("minecraft:efficiency", 20));
+        assertEquals(3252, altar.cost("minecraft:efficiency", 25));
+        assertEquals(10_000_000, altar.cost("minecraft:efficiency", 255), "capped, never overflows");
+        List<String> warnings = new ArrayList<>();
+        Balance.Altar flat = Balance.parse(Map.of("altar", "{ \"cost\": { \"level_growth\": 1 } }"), warnings::add).altar();
+        assertEquals(10, flat.cost("minecraft:efficiency", 5), "growth 1 is linear");
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(1.19, Balance.parse(Map.of("altar", "{ \"cost\": { \"level_growth\": 0.5 } }"), warnings::add).altar().levelGrowth());
+        assertEquals(1, warnings.size(), "a growth below 1 is refused");
+    }
+
+    @Test
     void heatSourcesByBlockId() {
         List<String> warnings = new ArrayList<>();
         Balance b = Balance.parse(Map.of("heat", "{ \"torch\": { \"tier\": 1 }, \"minecraft:campfire\": { \"tier\": 2, \"requires_lit\": true }, \"minecraft:dirt\": { } }"), warnings::add);
@@ -82,7 +100,7 @@ class BalanceTest {
         assertEquals("sprout", y.stage(10).name());
         assertEquals("yggdrasil", y.stage(5000).name());
         List<String> warnings = new ArrayList<>();
-        Balance.Yggdrasil bad = Balance.parse(Map.of("yggdrasil", "{ \"stages\": [ { \"name\": \"a\", \"age\": 5, \"year_cost\": 1, \"xp_per_level\": 1, \"check_seconds\": 1 } ] }"), warnings::add).yggdrasil();
+        Balance.Yggdrasil bad = Balance.parse(Map.of("yggdrasil", "{ \"stages\": [ { \"name\": \"a\", \"age\": 5, \"year_cost\": 1, \"xp_per_power\": 1, \"check_seconds\": 1 } ] }"), warnings::add).yggdrasil();
         assertEquals(Balance.DEFAULT_YGGDRASIL, bad, "a first stage not at age 0 is refused");
         assertEquals(1, warnings.size());
     }
