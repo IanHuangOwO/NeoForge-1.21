@@ -24,7 +24,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 /**
  * Glow layers that fade in and out (author, 2026-12-06: they used to switch on and off). A glow model is drawn at full brightness and
  * see-through, its opacity following the spin: none at rest, rising through the warm-up, full while enchanting, falling through the
- * cool-down. Drawn translucent without back-face culling, like the sphere's cutout. Glow draws are collected while a renderer draws its
+ * cool-down. Drawn translucent without back-face culling, like the altar's cutout. Glow draws are collected while a renderer draws its
  * solid parts and written at the end ({@link #flush}): taking another buffer from the source in between ends the one being filled.
  */
 public final class GlowFade {

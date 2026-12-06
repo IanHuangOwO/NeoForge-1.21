@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cube_column",
+	"textures": {
+		"end": "enchantmod:block/altar/altar_core_top",
+		"side": "enchantmod:block/altar/altar_core_side"
+	}
+}

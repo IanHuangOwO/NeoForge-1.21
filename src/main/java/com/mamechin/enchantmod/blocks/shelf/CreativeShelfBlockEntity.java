@@ -6,7 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Holds nothing; it exists so the sphere's scan, which reads the chunks' block entity lists, finds the creative bookshelf. */
+/** Holds nothing; it exists so the altar's scan, which reads the chunks' block entity lists, finds the creative bookshelf. */
 public class CreativeShelfBlockEntity extends BlockEntity {
     /** Power of each of its books, and of any shelf list holding it: shown as ∞. */
     public static final int INFINITE = Integer.MAX_VALUE;

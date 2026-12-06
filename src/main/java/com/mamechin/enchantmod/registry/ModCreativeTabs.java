@@ -34,10 +34,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ENCHANT_TEMPLATE.get());
                 output.accept(ModItems.RESEARCH_HANDBOOK.get());
                 output.accept(ModItems.SMALL_CAULDRON.get());
-                output.accept(ModItems.ALTAR.get());
-                output.accept(ModItems.SPHERE_CORE_TIER0.get());
-                output.accept(ModItems.SPHERE_CORE_TIER1.get());
-                output.accept(ModItems.SPHERE_CORE_TIER2.get());
+                output.accept(ModItems.PEDESTAL.get());
+                output.accept(ModItems.ALTAR_CORE_TIER0.get());
+                output.accept(ModItems.ALTAR_CORE_TIER1.get());
+                output.accept(ModItems.ALTAR_CORE_TIER2.get());
                 output.accept(ModItems.CREATIVE_BOOKSHELF.get());
                 output.accept(ModItems.ALLAY_CAPSULE.get());
                 com.mamechin.enchantmod.items.yggdrasil.YggdrasilItem.stages(ModItems.YGGDRASIL.get()).forEach(output::accept);

@@ -20,8 +20,8 @@ public final class ModMenus {
     public static final Supplier<MenuType<PrintingPressMenu>> PRINTING_PRESS =
             MENUS.register("printing_press", () -> IMenuTypeExtension.create(PrintingPressMenu::new));
 
-    public static final Supplier<MenuType<com.mamechin.enchantmod.multiblock.sphere.SphereMenu>> SPHERE =
-            MENUS.register("sphere", () -> IMenuTypeExtension.create(com.mamechin.enchantmod.multiblock.sphere.SphereMenu::new));
+    public static final Supplier<MenuType<com.mamechin.enchantmod.multiblock.altar.AltarMenu>> ALTAR =
+            MENUS.register("altar", () -> IMenuTypeExtension.create(com.mamechin.enchantmod.multiblock.altar.AltarMenu::new));
 
     private ModMenus() {}
 }

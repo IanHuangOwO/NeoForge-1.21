@@ -17,7 +17,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 
 /**
  * The Yggdrasil's book refill (author, 2026-11-23): one enchant of an enchanted book goes up one level, and a plain book (an empty one,
- * or one the altar drained) gets one random enchant from the enchanting table's pool at level I.
+ * or one the pedestal drained) gets one random enchant from the enchanting table's pool at level I.
  */
 public final class Refill {
     private Refill() {}

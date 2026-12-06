@@ -38,10 +38,10 @@ Code is grouped by feature under `src/main/java/com/mamechin/enchantmod/`. Each 
 - `registry/` has the shared registers: blocks, block entities, items, data components, menus, network, creative tab, fluids, particles, item tags.
 - `blocks/` has the work stations:
   - `scribing/`: the scribing table, its menu and screen.
-  - `altar/`: the altar and its drain glyphs.
+  - `pedestal/`: the enchanting pedestal and its drain glyphs.
   - `press/`: the printing press and the template shelf.
   - `cauldron/`: the cauldron, the enchant fluids, its actions, brewing recipes, rendering and heat.
-- `multiblock/` has the build guide with `wheel/` and `sphere/`.
+- `multiblock/` has the build guide and `altar/`, the tiered altar multiblock.
 - `enchanting/` is the enchant model the stations share: runes, enchants, blueprints, forecasts, cube contents, mostly pure code with no Minecraft.
 - `client/gui/` has the GUI drawing the screens share.
 - `items/` has `quill/`, `inkwell/`, `cube/`, `template/`, `handbook/` (the research handbook), `books/` (book tiers and the level cap) and `yggdrasil/`.

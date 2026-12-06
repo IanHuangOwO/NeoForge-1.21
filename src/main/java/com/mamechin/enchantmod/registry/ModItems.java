@@ -43,14 +43,14 @@ public final class ModItems {
     public static final DeferredItem<Item> ENCHANT_TEMPLATE = ITEMS.registerItem("enchant_template", EnchantTemplate::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<Item> RESEARCH_HANDBOOK = ITEMS.registerItem("research_handbook", ResearchHandbook::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<BlockItem> SCRIBING_TABLE = ITEMS.registerSimpleBlockItem("scribing_table", ModBlocks.SCRIBING_TABLE);
-    public static final DeferredItem<BlockItem> ALTAR = ITEMS.registerSimpleBlockItem("altar", ModBlocks.ALTAR);
+    public static final DeferredItem<BlockItem> PEDESTAL = ITEMS.registerSimpleBlockItem("pedestal", ModBlocks.PEDESTAL);
     public static final DeferredItem<BlockItem> SMALL_CAULDRON = ITEMS.registerSimpleBlockItem("small_cauldron", ModBlocks.SMALL_CAULDRON);
 
 
     public static final DeferredItem<BlockItem> CREATIVE_BOOKSHELF = ITEMS.registerSimpleBlockItem("creative_bookshelf", ModBlocks.CREATIVE_BOOKSHELF);
-    public static final DeferredItem<BlockItem> SPHERE_CORE_TIER0 = ITEMS.registerSimpleBlockItem("sphere_core_tier0", ModBlocks.SPHERE_CORE_TIER0);
-    public static final DeferredItem<BlockItem> SPHERE_CORE_TIER1 = ITEMS.registerSimpleBlockItem("sphere_core_tier1", ModBlocks.SPHERE_CORE_TIER1);
-    public static final DeferredItem<BlockItem> SPHERE_CORE_TIER2 = ITEMS.registerSimpleBlockItem("sphere_core_tier2", ModBlocks.SPHERE_CORE_TIER2);
+    public static final DeferredItem<BlockItem> ALTAR_CORE_TIER0 = ITEMS.registerSimpleBlockItem("altar_core_tier0", ModBlocks.ALTAR_CORE_TIER0);
+    public static final DeferredItem<BlockItem> ALTAR_CORE_TIER1 = ITEMS.registerSimpleBlockItem("altar_core_tier1", ModBlocks.ALTAR_CORE_TIER1);
+    public static final DeferredItem<BlockItem> ALTAR_CORE_TIER2 = ITEMS.registerSimpleBlockItem("altar_core_tier2", ModBlocks.ALTAR_CORE_TIER2);
 
     // book tiers (author, 2026-11-22): tier 0 is vanilla; vanilla textures for now
     public static final DeferredItem<com.mamechin.enchantmod.mobs.allay.AllayCapsule> ALLAY_CAPSULE = ITEMS.registerItem("allay_capsule", com.mamechin.enchantmod.mobs.allay.AllayCapsule::new);

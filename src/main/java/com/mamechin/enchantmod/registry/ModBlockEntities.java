@@ -1,13 +1,13 @@
 package com.mamechin.enchantmod.registry;
 
-import com.mamechin.enchantmod.blocks.altar.AltarBlockEntity;
+import com.mamechin.enchantmod.blocks.pedestal.PedestalBlockEntity;
 import com.mamechin.enchantmod.blocks.press.PrintingPressBlockEntity;
 import com.mamechin.enchantmod.blocks.press.TemplateShelfBlockEntity;
 import com.mamechin.enchantmod.blocks.cauldron.CauldronBlockEntity;
 import com.mamechin.enchantmod.blocks.cauldron.CauldronSize;
 import java.util.function.Supplier;
 
-import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlockEntity;
+import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlockEntity;
 
 import com.mamechin.enchantmod.EnchantMod;
 import com.mamechin.enchantmod.blocks.scribing.ScribingTableBlockEntity;
@@ -29,8 +29,8 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity>> CREATIVE_SHELF = BLOCK_ENTITIES.register("creative_bookshelf",
             () -> BlockEntityType.Builder.of(com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity::new, ModBlocks.CREATIVE_BOOKSHELF.get()).build(null));
-    public static final Supplier<BlockEntityType<AltarBlockEntity>> ALTAR = BLOCK_ENTITIES.register("altar",
-            () -> BlockEntityType.Builder.of(AltarBlockEntity::new, ModBlocks.ALTAR.get()).build(null));
+    public static final Supplier<BlockEntityType<PedestalBlockEntity>> PEDESTAL = BLOCK_ENTITIES.register("pedestal",
+            () -> BlockEntityType.Builder.of(PedestalBlockEntity::new, ModBlocks.PEDESTAL.get()).build(null));
 
     public static final Supplier<BlockEntityType<TemplateShelfBlockEntity>> TEMPLATE_SHELF = BLOCK_ENTITIES.register("template_shelf",
             () -> BlockEntityType.Builder.of(TemplateShelfBlockEntity::new, ModBlocks.TEMPLATE_SHELF.get()).build(null));
@@ -39,8 +39,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(PrintingPressBlockEntity::new, ModBlocks.PRINTING_PRESS.get()).build(null));
 
 
-    public static final Supplier<BlockEntityType<SphereCoreBlockEntity>> SPHERE_CORE = BLOCK_ENTITIES.register("sphere_core",
-            () -> BlockEntityType.Builder.of(SphereCoreBlockEntity::new, ModBlocks.SPHERE_CORES.stream().map(b -> b.get()).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+    public static final Supplier<BlockEntityType<AltarCoreBlockEntity>> ALTAR_CORE = BLOCK_ENTITIES.register("altar_core",
+            () -> BlockEntityType.Builder.of(AltarCoreBlockEntity::new, ModBlocks.ALTAR_CORES.stream().map(b -> b.get()).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
 
     private ModBlockEntities() {}
 }

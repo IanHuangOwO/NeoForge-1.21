@@ -1,1 +1,0 @@
-{ "variants": { "formed=false": { "model": "enchantmod:block/sphere/sphere_core" }, "formed=true": { "model": "enchantmod:block/sphere/sphere_empty" } } }

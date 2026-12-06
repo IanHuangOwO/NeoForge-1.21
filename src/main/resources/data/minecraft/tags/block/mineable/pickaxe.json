@@ -1,10 +1,10 @@
 {
   "values": [
     "enchantmod:small_cauldron",
-    "enchantmod:altar",
+    "enchantmod:pedestal",
     "enchantmod:printing_press",
-    "enchantmod:sphere_core_tier0",
-    "enchantmod:sphere_core_tier1",
-    "enchantmod:sphere_core_tier2"
+    "enchantmod:altar_core_tier0",
+    "enchantmod:altar_core_tier1",
+    "enchantmod:altar_core_tier2"
   ]
 }

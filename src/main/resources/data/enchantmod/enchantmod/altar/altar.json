@@ -1,66 +1,8 @@
 {
-  "spin": {
-    "ramp_up_ticks": 60,
-    "ramp_down_ticks": 40,
-    "finale_ticks": 80
-  },
-  "cost": {
-    "power_per_level": 2,
-    "level_growth": 1.19
-  },
-  "drain_ticks_per_book": 100,
-  "max_charge_ticks": 1200,
-  "books_per_shelf": 6,
-  "sphere_search": { "radius": 16, "min_y": -15, "max_y": 15 },
-  "rarities": {
-    "common": 1,
-    "uncommon": 2,
-    "rare": 4,
-    "very_rare": 8
-  },
-  "default_rarity": "common",
-  "enchantments": {
-    "minecraft:protection": "common",
-    "minecraft:sharpness": "common",
-    "minecraft:efficiency": "common",
-    "minecraft:power": "common",
-    "minecraft:piercing": "common",
-    "minecraft:fire_protection": "uncommon",
-    "minecraft:feather_falling": "uncommon",
-    "minecraft:projectile_protection": "uncommon",
-    "minecraft:smite": "uncommon",
-    "minecraft:bane_of_arthropods": "uncommon",
-    "minecraft:knockback": "uncommon",
-    "minecraft:unbreaking": "uncommon",
-    "minecraft:loyalty": "uncommon",
-    "minecraft:quick_charge": "uncommon",
-    "minecraft:density": "uncommon",
-    "minecraft:blast_protection": "rare",
-    "minecraft:respiration": "rare",
-    "minecraft:aqua_affinity": "rare",
-    "minecraft:depth_strider": "rare",
-    "minecraft:frost_walker": "rare",
-    "minecraft:fire_aspect": "rare",
-    "minecraft:looting": "rare",
-    "minecraft:sweeping_edge": "rare",
-    "minecraft:fortune": "rare",
-    "minecraft:punch": "rare",
-    "minecraft:flame": "rare",
-    "minecraft:luck_of_the_sea": "rare",
-    "minecraft:lure": "rare",
-    "minecraft:impaling": "rare",
-    "minecraft:riptide": "rare",
-    "minecraft:multishot": "rare",
-    "minecraft:breach": "rare",
-    "minecraft:wind_burst": "rare",
-    "minecraft:mending": "rare",
-    "minecraft:thorns": "very_rare",
-    "minecraft:binding_curse": "very_rare",
-    "minecraft:soul_speed": "very_rare",
-    "minecraft:swift_sneak": "very_rare",
-    "minecraft:silk_touch": "very_rare",
-    "minecraft:infinity": "very_rare",
-    "minecraft:channeling": "very_rare",
-    "minecraft:vanishing_curse": "very_rare"
-  }
+  "max_allays": -1,
+  "tiers": [
+    { "scan": { "radius": 8, "min_y": -13, "max_y": 13 } },
+    { "scan": { "radius": 16, "min_y": -15, "max_y": 15 } },
+    { "scan": { "radius": 32, "min_y": -17, "max_y": 17 } }
+  ]
 }

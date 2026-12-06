@@ -5,7 +5,7 @@ import com.mamechin.enchantmod.registry.ModTags;
 
 import java.util.Map;
 import java.util.function.Supplier;
-import com.mamechin.enchantmod.blocks.altar.AltarBlockEntity;
+import com.mamechin.enchantmod.blocks.pedestal.PedestalBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -24,14 +24,14 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A multiblock core (the Armillary sphere's). It can show a build guide: a quill on the unformed core turns the guide on or off
+ * A multiblock core (the altar's). It can show a build guide: a quill on the unformed core turns the guide on or off
  * (synced, saved), and forming turns it off; the core's renderer draws the missing blocks as ghosts while it is on. It also remembers
- * the altar whose scan last linked it (synced), so the renderer can follow that altar's enchanting. Shift and right click with the
+ * the pedestal whose scan last linked it (synced), so the renderer can follow that pedestal's enchanting. Shift and right click with the
  * creative quill builds the missing blocks and forms it.
  */
 public abstract class GuidedCoreBlockEntity extends BlockEntity {
     private boolean guide;
-    private BlockPos altar;
+    private BlockPos pedestal;
 
     protected GuidedCoreBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -47,13 +47,13 @@ public abstract class GuidedCoreBlockEntity extends BlockEntity {
         sync();
     }
 
-    /** The altar that linked this core, or null. */
-    public BlockPos altar() {
-        return altar;
+    /** The pedestal that linked this core, or null. */
+    public BlockPos pedestal() {
+        return pedestal;
     }
 
-    public void setAltar(BlockPos pos) {
-        altar = pos;
+    public void setPedestal(BlockPos pos) {
+        pedestal = pos;
         sync();
     }
 
@@ -89,14 +89,14 @@ public abstract class GuidedCoreBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putBoolean("guide", guide);
-        if (altar != null) tag.putLong("altar", altar.asLong());
+        if (pedestal != null) tag.putLong("pedestal", pedestal.asLong());
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         guide = tag.getBoolean("guide");
-        altar = tag.contains("altar") ? BlockPos.of(tag.getLong("altar")) : null;
+        pedestal = tag.contains("pedestal") ? BlockPos.of(tag.getLong("pedestal")) : null;
     }
 
     @Override

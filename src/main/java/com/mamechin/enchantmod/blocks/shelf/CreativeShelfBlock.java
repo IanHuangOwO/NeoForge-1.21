@@ -12,8 +12,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 
 /**
- * Creative bookshelf (author, 2026-12-06, for debugging): a sphere's scan links it like a chiseled bookshelf, and it gives endless
- * enchant power. The altar picks it as {@code books_per_shelf} books that never drain ({@link CreativeShelfBlockEntity#INFINITE}).
+ * Creative bookshelf (author, 2026-12-06, for debugging): an altar's scan links it like a chiseled bookshelf, and it gives endless
+ * enchant power. The pedestal picks it as {@code books_per_shelf} books that never drain ({@link CreativeShelfBlockEntity#INFINITE}).
  * It holds no books, so allays and the Yggdrasil leave it alone. Faces the player who placed it, so the ribbons leave its front.
  */
 public class CreativeShelfBlock extends HorizontalDirectionalBlock implements EntityBlock {

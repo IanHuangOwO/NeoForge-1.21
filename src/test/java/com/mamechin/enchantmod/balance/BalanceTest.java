@@ -17,61 +17,61 @@ class BalanceTest {
                 "not json",
                 "{ \"rarities\": { \"rare\": 5 }, \"spin\": { \"ramp_down_ticks\": 10 } }"), message -> {});
         List<String> warnings = new ArrayList<>();
-        Balance.Altar altar = Balance.parse(Map.of("altar", merged), warnings::add).altar();
-        assertEquals(5, altar.weight("minecraft:mending"), "bare id means minecraft; the later weight wins");
-        assertEquals(60, altar.rampUp(), "kept from the first copy");
-        assertEquals(10, altar.rampDown(), "added by the second copy");
+        Balance.Pedestal pedestal = Balance.parse(Map.of("pedestal", merged), warnings::add).pedestal();
+        assertEquals(5, pedestal.weight("minecraft:mending"), "bare id means minecraft; the later weight wins");
+        assertEquals(60, pedestal.rampUp(), "kept from the first copy");
+        assertEquals(10, pedestal.rampDown(), "added by the second copy");
         assertTrue(warnings.isEmpty(), warnings.toString());
     }
 
     @Test
     void missingFilesKeepTheDefaults() {
         Balance b = Balance.parse(Map.of(), message -> {});
-        assertEquals(Balance.DEFAULT_ALTAR, b.altar());
+        assertEquals(Balance.DEFAULT_PEDESTAL, b.pedestal());
         assertEquals(20, b.press().ticksPerTemplate());
         assertEquals(new Balance.Cube(3, 10), b.cube("enchantmod:enchant_cube_tier1", new Balance.Cube(3, 10)));
-        assertEquals(1, b.altar().weight("minecraft:sharpness"), "no rarities: every level worth 1");
-        assertEquals(new Balance.Area(32, -17, 17), b.sphere().tier(5).scan(), "a higher tier uses the last");
-        assertEquals(Balance.DEFAULT_SPHERE, b.sphere());
+        assertEquals(1, b.pedestal().weight("minecraft:sharpness"), "no rarities: every level worth 1");
+        assertEquals(new Balance.Area(32, -17, 17), b.altar().tier(5).scan(), "a higher tier uses the last");
+        assertEquals(Balance.DEFAULT_ALTAR, b.altar());
     }
 
     @Test
-    void sphereTiers() {
+    void altarTiers() {
         List<String> warnings = new ArrayList<>();
-        Balance.Sphere s = Balance.parse(Map.of("sphere", "{ \"max_allays\": 2, \"tiers\": [ { \"scan\": { \"radius\": 40, \"min_y\": -2, \"max_y\": 2 } } ] }",
-                "sphere_tier1", "{ \"key\": { \"@\": \"core\", \".\": \"air\", \"G\": { \"block\": \"tinted_glass\", \"part\": \"shell\" } }, \"layers\": [ [ \"G@.\" ] ] }"),
-                warnings::add).sphere();
+        Balance.Altar s = Balance.parse(Map.of("altar", "{ \"max_allays\": 2, \"tiers\": [ { \"scan\": { \"radius\": 40, \"min_y\": -2, \"max_y\": 2 } } ] }",
+                "altar_tier1", "{ \"key\": { \"@\": \"core\", \".\": \"air\", \"G\": { \"block\": \"tinted_glass\", \"part\": \"shell\" } }, \"layers\": [ [ \"G@.\" ] ] }"),
+                warnings::add).altar();
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals(2, s.maxAllays());
         assertEquals(new Balance.Area(32, -2, 2), s.tier(2).scan(), "radius capped at 32; a tier past the scans uses the last");
-        assertEquals(List.of(new SphereStructure.Cell(-1, 0, 0, SphereStructure.Kind.SHELL, "minecraft:tinted_glass"), new SphereStructure.Cell(1, 0, 0, SphereStructure.Kind.AIR, "")),
+        assertEquals(List.of(new AltarStructure.Cell(-1, 0, 0, AltarStructure.Kind.SHELL, "minecraft:tinted_glass"), new AltarStructure.Cell(1, 0, 0, AltarStructure.Kind.AIR, "")),
                 s.tier(1).structure().cells(), "offsets from the core; bare id means minecraft");
-        assertEquals(Balance.DEFAULT_SPHERE.tier(0).structure(), s.tier(0).structure(), "a missing pattern file keeps the shipped one");
+        assertEquals(Balance.DEFAULT_ALTAR.tier(0).structure(), s.tier(0).structure(), "a missing pattern file keeps the shipped one");
         for (String bad : List.of("{ \"tiers\": [] }", "{ \"tiers\": [ { } ] }")) {
             warnings.clear();
-            assertEquals(Balance.DEFAULT_SPHERE.tier(0).scan(), Balance.parse(Map.of("sphere", bad), warnings::add).sphere().tier(0).scan(), bad);
+            assertEquals(Balance.DEFAULT_ALTAR.tier(0).scan(), Balance.parse(Map.of("altar", bad), warnings::add).altar().tier(0).scan(), bad);
             assertEquals(1, warnings.size(), bad);
         }
         warnings.clear();
-        assertEquals(Balance.DEFAULT_SPHERE.tier(2).structure(), Balance.parse(Map.of("sphere_tier2", "{ \"key\": {}, \"layers\": [] }"), warnings::add).sphere().tier(2).structure());
+        assertEquals(Balance.DEFAULT_ALTAR.tier(2).structure(), Balance.parse(Map.of("altar_tier2", "{ \"key\": {}, \"layers\": [] }"), warnings::add).altar().tier(2).structure());
         assertEquals(1, warnings.size(), "a wrong pattern keeps the shipped one, with a warning");
     }
 
     @Test
     void costGrowsExponentiallyWithTheLevel() {
-        Balance.Altar altar = Balance.DEFAULT_ALTAR; // every weight 1, like Efficiency
-        assertEquals(0, altar.cost("minecraft:efficiency", 0));
-        assertEquals(2, altar.cost("minecraft:efficiency", 1));
-        assertEquals(21, altar.cost("minecraft:efficiency", 5));
-        assertEquals(96, altar.cost("minecraft:efficiency", 10));
-        assertEquals(1091, altar.cost("minecraft:efficiency", 20));
-        assertEquals(3252, altar.cost("minecraft:efficiency", 25));
-        assertEquals(10_000_000, altar.cost("minecraft:efficiency", 255), "capped, never overflows");
+        Balance.Pedestal pedestal = Balance.DEFAULT_PEDESTAL; // every weight 1, like Efficiency
+        assertEquals(0, pedestal.cost("minecraft:efficiency", 0));
+        assertEquals(2, pedestal.cost("minecraft:efficiency", 1));
+        assertEquals(21, pedestal.cost("minecraft:efficiency", 5));
+        assertEquals(96, pedestal.cost("minecraft:efficiency", 10));
+        assertEquals(1091, pedestal.cost("minecraft:efficiency", 20));
+        assertEquals(3252, pedestal.cost("minecraft:efficiency", 25));
+        assertEquals(10_000_000, pedestal.cost("minecraft:efficiency", 255), "capped, never overflows");
         List<String> warnings = new ArrayList<>();
-        Balance.Altar flat = Balance.parse(Map.of("altar", "{ \"cost\": { \"level_growth\": 1 } }"), warnings::add).altar();
+        Balance.Pedestal flat = Balance.parse(Map.of("pedestal", "{ \"cost\": { \"level_growth\": 1 } }"), warnings::add).pedestal();
         assertEquals(10, flat.cost("minecraft:efficiency", 5), "growth 1 is linear");
         assertTrue(warnings.isEmpty(), warnings.toString());
-        assertEquals(1.19, Balance.parse(Map.of("altar", "{ \"cost\": { \"level_growth\": 0.5 } }"), warnings::add).altar().levelGrowth());
+        assertEquals(1.19, Balance.parse(Map.of("pedestal", "{ \"cost\": { \"level_growth\": 0.5 } }"), warnings::add).pedestal().levelGrowth());
         assertEquals(1, warnings.size(), "a growth below 1 is refused");
     }
 
@@ -89,13 +89,13 @@ class BalanceTest {
     void badValuesAreDroppedWithAWarning() {
         List<String> warnings = new ArrayList<>();
         Balance b = Balance.parse(Map.of(
-                "altar", "{ \"spin\": { \"ramp_up_ticks\": 0 }, \"sphere_search\": { \"radius\": 3 }, \"rarities\": { \"common\": 2, \"neg\": -1 }, \"default_rarity\": \"common\", \"enchantments\": { \"mending\": \"mythic\" } }",
+                "pedestal", "{ \"spin\": { \"ramp_up_ticks\": 0 }, \"altar_search\": { \"radius\": 3 }, \"rarities\": { \"common\": 2, \"neg\": -1 }, \"default_rarity\": \"common\", \"enchantments\": { \"mending\": \"mythic\" } }",
                 "cubes", "{ \"enchantmod:enchant_cube_tier0\": { \"capacity\": 9, \"max_level\": 7 }, \"enchantmod:bad\": { \"capacity\": 1 } }",
                 "quills", "{ \"enchantmod:quill_tier0\": { \"power\": 12, \"xp_levels\": 4 } }",
                 "press", "{ \"ticks_per_template\": \"slow\" }"), warnings::add);
-        assertEquals(60, b.altar().rampUp());
-        assertEquals(Balance.DEFAULT_ALTAR.sphereSearch(), b.altar().sphereSearch());
-        assertEquals(2, b.altar().weight("minecraft:mending"), "unknown rarity falls back to the default");
+        assertEquals(60, b.pedestal().rampUp());
+        assertEquals(Balance.DEFAULT_PEDESTAL.altarSearch(), b.pedestal().altarSearch());
+        assertEquals(2, b.pedestal().weight("minecraft:mending"), "unknown rarity falls back to the default");
         assertEquals(new Balance.Cube(6, 7), b.cubes().get("enchantmod:enchant_cube_tier0"), "capacity capped at the press's six slots");
         assertTrue(!b.cubes().containsKey("enchantmod:bad"));
         assertEquals(new Balance.Quill(12, 4), b.quills().get("enchantmod:quill_tier0"));

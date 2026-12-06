@@ -18,10 +18,10 @@ import net.minecraft.world.level.Level;
 
 /**
  * The Yggdrasil (author, 2026-11-23): a seed that grows into the world tree. Use it in the air to bind it to yourself ({@link TreeData}).
- * It ages one year per Minecraft day ({@code ticks_per_year} in {@code items/yggdrasil.json}) only while it is in a glass sphere and its
+ * It ages one year per Minecraft day ({@code ticks_per_year} in {@code items/yggdrasil.json}) only while it is in a glass altar and its
  * owner is online (author, 2026-11-23: not in an inventory), and each year costs the owner XP points; without enough it waits at the end of the year. Its stage
- * (seed, sprout, sapling, ...) comes from its age and sets its name, model, and in a sphere how cheaply and often it refills books
- * ({@link com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlockEntity}). Anyone can carry it, but it only grows and pays from its owner.
+ * (seed, sprout, sapling, ...) comes from its age and sets its name, model, and in an altar how cheaply and often it refills books
+ * ({@link com.mamechin.enchantmod.multiblock.altar.AltarCoreBlockEntity}). Anyone can carry it, but it only grows and pays from its owner.
  */
 public class YggdrasilItem extends Item {
     /** Ticks between growth steps, so the stack (and its sync to the client) changes only now and then. */

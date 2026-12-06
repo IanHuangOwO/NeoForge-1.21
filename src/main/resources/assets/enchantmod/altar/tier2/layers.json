@@ -1,0 +1,969 @@
+{
+ "comment": "The nine cages of the armillary altar, inside to outside. Units: blocks, relative to the core block's minimum corner (core centre is 0.5, 0.5, 0.5). Draw a cage: translate to the core centre, rotate about 'axis' by speed * time, translate back, draw 'model'. Then for each gear, inside the same rotation: translate(pos), rotate(quat), rotateY(phase + ratio * altarAngle), draw gear 'model'. quat = x, y, z, w. altarAngle is one free-running angle for all altar gears (fast). 'gears_baked' is the same gears as one still model, for a cheaper draw. Any axis and speed are safe: every cage keeps to its own radius range (inner_blocks..outer_blocks).",
+ "tree_scale": 0.5,
+ "altar_gear_speed_deg_per_s": 120.0,
+ "layers": [
+  {
+   "model": "altar2_layer_01",
+   "gears_baked": "altar2_layer_01_gears",
+   "inner_blocks": 1.4625,
+   "rib_radius_blocks": 1.6178,
+   "outer_blocks": 1.6791,
+   "circles": 9,
+   "rib_width_px": 1.4,
+   "kept": 1.0,
+   "bosses": 26,
+   "gear_model": "altar2_gear_tiny",
+   "axis": [
+    0.9786,
+    -0.1386,
+    0.1521
+   ],
+   "speed_deg_per_s": -40.0,
+   "gears": [
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      -0.85019,
+      1.06203,
+      0.5
+     ],
+     "quat": [
+      0.39233,
+      -0.58828,
+      0.39233,
+      0.58828
+     ],
+     "phase": 0.1449,
+     "ratio": -1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      1.85019,
+      -0.06203,
+      0.5
+     ],
+     "quat": [
+      0.58828,
+      0.39233,
+      -0.58828,
+      0.39233
+     ],
+     "phase": 0.4159,
+     "ratio": 1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      -0.05717,
+      -0.73209,
+      1.05717
+     ],
+     "quat": [
+      0.88674,
+      -0.10741,
+      0.3673,
+      0.2593
+     ],
+     "phase": 0.1714,
+     "ratio": -1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      1.05717,
+      1.73209,
+      -0.05717
+     ],
+     "quat": [
+      0.10741,
+      0.88674,
+      -0.2593,
+      0.3673
+     ],
+     "phase": 1.2213,
+     "ratio": 1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      0.10258,
+      0.10258,
+      -0.85019
+     ],
+     "quat": [
+      0.11374,
+      -0.59726,
+      0.78926,
+      0.08607
+     ],
+     "phase": 0.0529,
+     "ratio": -1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      0.89742,
+      0.89742,
+      1.85019
+     ],
+     "quat": [
+      0.59726,
+      0.11374,
+      -0.08607,
+      0.78926
+     ],
+     "phase": 0.5521,
+     "ratio": 1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      0.97591,
+      -0.79843,
+      0.02409
+     ],
+     "quat": [
+      -0.3718,
+      -0.21881,
+      0.89759,
+      -0.09063
+     ],
+     "phase": 0.9592,
+     "ratio": -1.6,
+     "angle": "altarAngle"
+    }
+   ]
+  },
+  {
+   "model": "altar2_layer_02",
+   "gears_baked": "altar2_layer_02_gears",
+   "inner_blocks": 1.7183,
+   "rib_radius_blocks": 1.8675,
+   "outer_blocks": 1.9288,
+   "circles": 6,
+   "rib_width_px": 1.6,
+   "kept": 1.0,
+   "bosses": 14,
+   "gear_model": "altar2_gear_tiny",
+   "axis": [
+    0.937,
+    -0.0024,
+    -0.3493
+   ],
+   "speed_deg_per_s": 37.0,
+   "gears": [
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      1.93018,
+      -0.17343,
+      -0.17343
+     ],
+     "quat": [
+      -0.44692,
+      -0.4656,
+      0.70443,
+      -0.2954
+     ],
+     "phase": 0.5647,
+     "ratio": -1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      -0.93018,
+      1.17343,
+      1.17343
+     ],
+     "quat": [
+      0.4656,
+      -0.44692,
+      0.2954,
+      0.70443
+     ],
+     "phase": 0.8394,
+     "ratio": 1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      0.57016,
+      1.71398,
+      -0.71398
+     ],
+     "quat": [
+      0.01105,
+      0.92334,
+      -0.38291,
+      0.02666
+     ],
+     "phase": 0.2697,
+     "ratio": -1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      0.42984,
+      -0.71398,
+      1.71398
+     ],
+     "quat": [
+      0.92334,
+      -0.01105,
+      0.02666,
+      0.38291
+     ],
+     "phase": 1.0852,
+     "ratio": 1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      -0.63924,
+      -0.09725,
+      -0.63924
+     ],
+     "quat": [
+      0.31413,
+      -0.52767,
+      0.75837,
+      0.21857
+     ],
+     "phase": 0.5054,
+     "ratio": -1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      1.63924,
+      1.09725,
+      1.63924
+     ],
+     "quat": [
+      0.52767,
+      0.31413,
+      -0.21857,
+      0.75837
+     ],
+     "phase": 1.2541,
+     "ratio": 1.6,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_tiny",
+     "pos": [
+      0.82796,
+      2.15449,
+      0.82796
+     ],
+     "quat": [
+      0.12586,
+      0.37912,
+      -0.05213,
+      0.91527
+     ],
+     "phase": 0.5886,
+     "ratio": -1.6,
+     "angle": "altarAngle"
+    }
+   ]
+  },
+  {
+   "model": "altar2_layer_03",
+   "gears_baked": "altar2_layer_03_gears",
+   "inner_blocks": 1.9778,
+   "rib_radius_blocks": 2.1406,
+   "outer_blocks": 2.2081,
+   "circles": 6,
+   "rib_width_px": 1.9,
+   "kept": 1.0,
+   "bosses": 14,
+   "gear_model": "altar2_gear_small_c",
+   "axis": [
+    0.5992,
+    0.8002,
+    0.0249
+   ],
+   "speed_deg_per_s": -34.0,
+   "gears": [
+    {
+     "model": "altar2_gear_small_c",
+     "pos": [
+      2.40436,
+      0.5,
+      -0.03386
+     ],
+     "quat": [
+      0.42722,
+      0.56346,
+      -0.56346,
+      0.42722
+     ],
+     "phase": 0.2825,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_c",
+     "pos": [
+      -1.40436,
+      0.5,
+      1.03386
+     ],
+     "quat": [
+      0.56346,
+      -0.42722,
+      0.42722,
+      0.56346
+     ],
+     "phase": 0.2909,
+     "ratio": 1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_c",
+     "pos": [
+      -0.03386,
+      0.5,
+      -1.40436
+     ],
+     "quat": [
+      -0.09633,
+      0.70051,
+      -0.70051,
+      -0.09633
+     ],
+     "phase": 0.2437,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_c",
+     "pos": [
+      1.03386,
+      0.5,
+      2.40436
+     ],
+     "quat": [
+      0.70051,
+      0.09633,
+      -0.09633,
+      0.70051
+     ],
+     "phase": 0.5325,
+     "ratio": 1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_c",
+     "pos": [
+      0.12251,
+      2.40436,
+      0.87749
+     ],
+     "quat": [
+      0.12586,
+      -0.37912,
+      0.05213,
+      0.91527
+     ],
+     "phase": 0.7457,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_c",
+     "pos": [
+      0.87749,
+      -1.40436,
+      0.12251
+     ],
+     "quat": [
+      -0.37912,
+      -0.12586,
+      0.91527,
+      -0.05213
+     ],
+     "phase": 0.1218,
+     "ratio": 1.33333,
+     "angle": "altarAngle"
+    }
+   ]
+  },
+  {
+   "model": "altar2_layer_04",
+   "gears_baked": "altar2_layer_04_gears",
+   "inner_blocks": 2.2693,
+   "rib_radius_blocks": 2.4329,
+   "outer_blocks": 2.5067,
+   "circles": 5,
+   "rib_width_px": 2.2,
+   "kept": 1.0,
+   "bosses": 12,
+   "gear_model": "altar2_gear_small_b",
+   "axis": [
+    -0.0195,
+    0.5502,
+    -0.8348
+   ],
+   "speed_deg_per_s": 31.0,
+   "gears": [
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      -1.42553,
+      0.5,
+      -0.70087
+     ],
+     "quat": [
+      -0.34308,
+      0.6183,
+      -0.6183,
+      -0.34308
+     ],
+     "phase": 0.6743,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      2.42553,
+      0.5,
+      1.70087
+     ],
+     "quat": [
+      0.6183,
+      0.34308,
+      -0.34308,
+      0.6183
+     ],
+     "phase": 0.2615,
+     "ratio": 1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      -0.70087,
+      0.5,
+      2.42553
+     ],
+     "quat": [
+      0.6798,
+      -0.19461,
+      0.19461,
+      0.6798
+     ],
+     "phase": 1.0346,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      1.70087,
+      0.5,
+      -1.42553
+     ],
+     "quat": [
+      0.19461,
+      0.6798,
+      -0.6798,
+      0.19461
+     ],
+     "phase": 0.8497,
+     "ratio": 1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      0.5,
+      -1.71069,
+      -0.01241
+     ],
+     "quat": [
+      0.0,
+      -0.11364,
+      0.99352,
+      0.0
+     ],
+     "phase": 0.166,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      0.5,
+      2.71069,
+      1.01241
+     ],
+     "quat": [
+      0.11364,
+      0.0,
+      0.0,
+      0.99352
+     ],
+     "phase": 0.4401,
+     "ratio": 1.33333,
+     "angle": "altarAngle"
+    }
+   ]
+  },
+  {
+   "model": "altar2_layer_05",
+   "gears_baked": "altar2_layer_05_gears",
+   "inner_blocks": 2.5832,
+   "rib_radius_blocks": 2.7485,
+   "outer_blocks": 2.8285,
+   "circles": 4,
+   "rib_width_px": 2.7,
+   "kept": 1.0,
+   "bosses": 12,
+   "gear_model": "altar2_gear_small_b",
+   "axis": [
+    -0.199,
+    0.3343,
+    0.9212
+   ],
+   "speed_deg_per_s": -28.0,
+   "gears": [
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      -1.26339,
+      0.5,
+      -1.3877
+     ],
+     "quat": [
+      -0.25944,
+      0.65779,
+      -0.65779,
+      -0.25944
+     ],
+     "phase": 0.458,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      2.26339,
+      0.5,
+      2.3877
+     ],
+     "quat": [
+      0.65779,
+      0.25944,
+      -0.25944,
+      0.65779
+     ],
+     "phase": 0.0777,
+     "ratio": 1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      0.43785,
+      -2.0817,
+      0.56215
+     ],
+     "quat": [
+      0.99986,
+      -0.01203,
+      0.00014,
+      0.01203
+     ],
+     "phase": 1.0251,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      0.56215,
+      3.0817,
+      0.43785
+     ],
+     "quat": [
+      -0.01203,
+      -0.00014,
+      -0.01203,
+      0.99986
+     ],
+     "phase": 0.4159,
+     "ratio": 1.33333,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_small_b",
+     "pos": [
+      2.77977,
+      0.5,
+      -0.71473
+     ],
+     "quat": [
+      0.36392,
+      0.60627,
+      -0.60627,
+      0.36392
+     ],
+     "phase": 0.1754,
+     "ratio": -1.33333,
+     "angle": "altarAngle"
+    }
+   ]
+  },
+  {
+   "model": "altar2_layer_06",
+   "gears_baked": "altar2_layer_06_gears",
+   "inner_blocks": 2.9242,
+   "rib_radius_blocks": 3.1244,
+   "outer_blocks": 3.2107,
+   "circles": 3,
+   "rib_width_px": 3.2,
+   "kept": 0.952,
+   "bosses": 6,
+   "gear_model": "altar2_gear_medium_b",
+   "axis": [
+    -0.0181,
+    0.7791,
+    -0.6267
+   ],
+   "speed_deg_per_s": 25.0,
+   "gears": [
+    {
+     "model": "altar2_gear_medium_b",
+     "pos": [
+      0.5,
+      2.38911,
+      2.73207
+     ],
+     "quat": [
+      0.4207,
+      0.0,
+      0.0,
+      0.9072
+     ],
+     "phase": 0.0536,
+     "ratio": -1.0,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_medium_b",
+     "pos": [
+      0.5,
+      -1.38911,
+      -1.73207
+     ],
+     "quat": [
+      0.0,
+      -0.4207,
+      0.9072,
+      0.0
+     ],
+     "phase": 0.4396,
+     "ratio": 1.0,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_medium_b",
+     "pos": [
+      0.5,
+      2.73207,
+      -1.38911
+     ],
+     "quat": [
+      0.0,
+      0.93897,
+      -0.34401,
+      0.0
+     ],
+     "phase": 0.5176,
+     "ratio": -1.0,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_medium_b",
+     "pos": [
+      0.5,
+      -1.73207,
+      2.38911
+     ],
+     "quat": [
+      0.93897,
+      0.0,
+      0.0,
+      0.34401
+     ],
+     "phase": 0.3608,
+     "ratio": 1.0,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_medium_b",
+     "pos": [
+      3.36864,
+      1.06726,
+      0.5
+     ],
+     "quat": [
+      0.44889,
+      0.54635,
+      -0.44889,
+      0.54635
+     ],
+     "phase": 0.5349,
+     "ratio": -1.0,
+     "angle": "altarAngle"
+    }
+   ]
+  },
+  {
+   "model": "altar2_layer_07",
+   "gears_baked": "altar2_layer_07_gears",
+   "inner_blocks": 3.3302,
+   "rib_radius_blocks": 3.5308,
+   "outer_blocks": 3.6233,
+   "circles": 3,
+   "rib_width_px": 4.0,
+   "kept": 0.906,
+   "bosses": 2,
+   "gear_model": "altar2_gear_medium_z",
+   "axis": [
+    0.647,
+    0.606,
+    -0.4627
+   ],
+   "speed_deg_per_s": -22.0,
+   "gears": [
+    {
+     "model": "altar2_gear_medium_z",
+     "pos": [
+      -1.65187,
+      -0.85254,
+      -1.65187
+     ],
+     "quat": [
+      0.32088,
+      -0.50343,
+      0.77467,
+      0.20853
+     ],
+     "phase": 0.3474,
+     "ratio": -1.0,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_medium_z",
+     "pos": [
+      2.65187,
+      1.85254,
+      2.65187
+     ],
+     "quat": [
+      0.50343,
+      0.32088,
+      -0.20853,
+      0.77467
+     ],
+     "phase": 0.5152,
+     "ratio": 1.0,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_medium_z",
+     "pos": [
+      -0.45639,
+      3.54321,
+      -0.45639
+     ],
+     "quat": [
+      -0.07944,
+      0.90375,
+      -0.19179,
+      -0.37435
+     ],
+     "phase": 0.5443,
+     "ratio": -1.0,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_medium_z",
+     "pos": [
+      1.45639,
+      -2.54321,
+      1.45639
+     ],
+     "quat": [
+      0.90375,
+      0.07944,
+      -0.37435,
+      0.19179
+     ],
+     "phase": 0.6964,
+     "ratio": 1.0,
+     "angle": "altarAngle"
+    }
+   ]
+  },
+  {
+   "model": "altar2_layer_08",
+   "gears_baked": "altar2_layer_08_gears",
+   "inner_blocks": 3.7728,
+   "rib_radius_blocks": 4.03,
+   "outer_blocks": 4.1288,
+   "circles": 2,
+   "rib_width_px": 5.0,
+   "kept": 0.861,
+   "bosses": 1,
+   "gear_model": "altar2_gear_large",
+   "axis": [
+    0.5669,
+    0.6702,
+    0.479
+   ],
+   "speed_deg_per_s": 19.0,
+   "gears": [
+    {
+     "model": "altar2_gear_large",
+     "pos": [
+      0.5,
+      1.70959,
+      -3.07359
+     ],
+     "quat": [
+      0.0,
+      0.81259,
+      -0.58283,
+      0.0
+     ],
+     "phase": 0.2348,
+     "ratio": -0.66667,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_large",
+     "pos": [
+      0.5,
+      -0.70959,
+      4.07359
+     ],
+     "quat": [
+      0.81259,
+      0.0,
+      0.0,
+      0.58283
+     ],
+     "phase": 0.1439,
+     "ratio": 0.66667,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_large",
+     "pos": [
+      0.5,
+      -3.07359,
+      -0.70959
+     ],
+     "quat": [
+      0.0,
+      -0.16246,
+      0.98671,
+      0.0
+     ],
+     "phase": 0.1418,
+     "ratio": -0.66667,
+     "angle": "altarAngle"
+    }
+   ]
+  },
+  {
+   "model": "altar2_layer_09",
+   "gears_baked": "altar2_layer_09_gears",
+   "inner_blocks": 4.3156,
+   "rib_radius_blocks": 4.645,
+   "outer_blocks": 4.75,
+   "circles": 2,
+   "rib_width_px": 6.0,
+   "kept": 0.833,
+   "bosses": 2,
+   "gear_model": "altar2_gear_xl",
+   "axis": [
+    0.9623,
+    0.2691,
+    0.0406
+   ],
+   "speed_deg_per_s": -16.0,
+   "gears": [
+    {
+     "model": "altar2_gear_xl",
+     "pos": [
+      1.88365,
+      -2.39051,
+      3.39051
+     ],
+     "quat": [
+      0.89105,
+      0.08995,
+      -0.20228,
+      0.39626
+     ],
+     "phase": 0.2966,
+     "ratio": -0.5,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_xl",
+     "pos": [
+      -2.19831,
+      2.88157,
+      -1.88157
+     ],
+     "quat": [
+      -0.19468,
+      0.80292,
+      -0.43148,
+      -0.36226
+     ],
+     "phase": 0.3553,
+     "ratio": 0.5,
+     "angle": "altarAngle"
+    },
+    {
+     "model": "altar2_gear_xl",
+     "pos": [
+      4.28543,
+      1.96545,
+      -0.96545
+     ],
+     "quat": [
+      0.32481,
+      0.67513,
+      -0.47404,
+      0.46259
+     ],
+     "phase": 0.1725,
+     "ratio": -0.5,
+     "angle": "altarAngle"
+    }
+   ]
+  }
+ ]
+}

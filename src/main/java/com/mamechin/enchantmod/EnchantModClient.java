@@ -8,7 +8,7 @@ import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
 /**
  * The client entry point. It only adds the config screen (Mods screen, the mod, Config); each feature registers its own client parts
- * (renderers, models, screens, overlays) in its {@code client/} folder, e.g. {@code blocks/altar/client/AltarClient}.
+ * (renderers, models, screens, overlays) in its {@code client/} folder, e.g. {@code blocks/pedestal/client/PedestalClient}.
  */
 @Mod(value = EnchantMod.MODID, dist = Dist.CLIENT)
 public class EnchantModClient {

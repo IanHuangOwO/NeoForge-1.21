@@ -12,7 +12,7 @@ import java.util.TreeMap;
  *
  * Rules (see docs/DESIGN.md): a group of core runes joined by lines that matches an enchant row is an enchant; each boost
  * rune joined to it adds levels; a stabilizer rune unlocks the levels from its unlock level up, and each copy after the
- * first allows more. Every line can break at the altar: the chance rises with its length, and a link between two runes
+ * first allows more. Every line can break at the pedestal: the chance rises with its length, and a link between two runes
  * only breaks when all its parallel lines do. The core holds while its runes stay connected.
  */
 public final class EnchantForecast {
