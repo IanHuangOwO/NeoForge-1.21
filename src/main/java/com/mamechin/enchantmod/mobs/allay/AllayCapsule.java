@@ -3,7 +3,7 @@ package com.mamechin.enchantmod.mobs.allay;
 import java.util.List;
 import java.util.UUID;
 
-import com.mamechin.enchantmod.blocks.altar.AltarBlockEntity;
+import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlock;
 import com.mamechin.enchantmod.balance.Balance;
 
 import net.minecraft.core.BlockPos;
@@ -24,8 +24,8 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * A glass capsule that holds one allay (author, 2026-11-23). Right-click an allay to catch it ({@link AllayBinding#onInteract}); use it
- * on a block to let the allay out there, free; shift-use it on an altar to let it out bound to that altar, where it carries dropped
- * books to the altar's shelves ({@link AllayBinding}). The allay is kept whole (its saved data) in {@code CUSTOM_DATA}.
+ * on a block to let the allay out there, free; shift-use it on a formed Armillary sphere (core or any part) to let it out bound to that
+ * sphere, where it carries dropped books to the sphere's shelves ({@link AllayBinding}). The allay is kept whole (its saved data) in {@code CUSTOM_DATA}.
  */
 public class AllayCapsule extends Item {
     private static final String KEY = "allay";
@@ -54,9 +54,10 @@ public class AllayCapsule extends Item {
         if (level.isClientSide) return InteractionResult.SUCCESS;
         BlockPos clicked = context.getClickedPos();
         Player player = context.getPlayer();
-        // shift-use reaches here even on the altar, because a sneaking player with an item skips the block's own use
-        boolean bind = context.isSecondaryUseActive() && level.getBlockEntity(clicked) instanceof AltarBlockEntity;
-        if (bind && !roomFor(level, clicked)) {
+        // shift-use reaches here even on the sphere, because a sneaking player with an item skips the block's own use
+        BlockPos core = context.isSecondaryUseActive() ? SphereCoreBlock.coreAt(level, clicked) : null; // the core or any part of a formed sphere
+        boolean bind = core != null;
+        if (bind && !roomFor(level, core)) {
             if (player != null) player.displayClientMessage(Component.translatable("message.enchantmod.allay.full"), true);
             return InteractionResult.FAIL;
         }
@@ -64,10 +65,10 @@ public class AllayCapsule extends Item {
         if (allay == null) return InteractionResult.FAIL;
         allay.load(stack.get(DataComponents.CUSTOM_DATA).copyTag().getCompound(KEY));
         allay.setUUID(UUID.randomUUID()); // a copied capsule (creative) must not clash with an allay already out
-        BlockPos at = bind ? clicked.above() : clicked.relative(context.getClickedFace());
+        BlockPos at = clicked.relative(context.getClickedFace()); // on the clicked side, so not inside the sphere
         allay.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, allay.getYRot(), 0);
-        if (bind) allay.setData(AllayBinding.ALTAR, clicked);
-        else allay.removeData(AllayBinding.ALTAR);
+        if (bind) allay.setData(AllayBinding.SPHERE, core);
+        else allay.removeData(AllayBinding.SPHERE);
         level.addFreshEntity(allay);
         CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.remove(KEY));
         if (stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).isEmpty()) stack.remove(DataComponents.CUSTOM_DATA);
@@ -76,14 +77,14 @@ public class AllayCapsule extends Item {
     }
 
     /**
-     * Whether the altar can bind one more allay ({@code max_allays} in altar.json, -1 = no limit). Counts the bound allays loaded round it.
-     * shortcut: an allay in an unloaded chunk is not counted; keep a list of bound allays in the altar if the limit is ever used.
+     * Whether the sphere can bind one more allay ({@code max_allays} in sphere.json, -1 = no limit). Counts the bound allays loaded round it.
+     * shortcut: an allay in an unloaded chunk is not counted; keep a list of bound allays in the sphere if the limit is ever used.
      */
-    private static boolean roomFor(Level level, BlockPos altar) {
-        int max = Balance.current().altar().maxAllays();
+    private static boolean roomFor(Level level, BlockPos core) {
+        int max = Balance.current().sphere().maxAllays();
         if (max < 0) return true;
-        var bound = level.getEntitiesOfClass(Allay.class, new AABB(altar).inflate(64),
-                a -> a.hasData(AllayBinding.ALTAR) && a.getData(AllayBinding.ALTAR).equals(altar));
+        var bound = level.getEntitiesOfClass(Allay.class, new AABB(core).inflate(64),
+                a -> a.hasData(AllayBinding.SPHERE) && a.getData(AllayBinding.SPHERE).equals(core));
         return bound.size() < max;
     }
 

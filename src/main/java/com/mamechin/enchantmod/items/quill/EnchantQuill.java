@@ -5,6 +5,8 @@ import java.util.Optional;
 import com.mamechin.enchantmod.balance.Balance;
 import com.mamechin.enchantmod.blocks.altar.AltarBlock;
 import com.mamechin.enchantmod.items.books.Books;
+import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlock;
+import com.mamechin.enchantmod.multiblock.sphere.SpherePartBlock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -42,10 +44,11 @@ public abstract class EnchantQuill extends Item {
         this.bookRite = bookRite;
     }
 
-    /** Vanilla skips a block's click when the player sneaks with an item in hand; the altar needs shift and a quill to scan. */
+    /** Vanilla skips a block's click when the player sneaks with an item in hand; the altar and a formed sphere need shift and a quill to scan. */
     @Override
     public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player) {
-        return level.getBlockState(pos).getBlock() instanceof AltarBlock;
+        var block = level.getBlockState(pos).getBlock();
+        return block instanceof AltarBlock || block instanceof SphereCoreBlock || block instanceof SpherePartBlock;
     }
 
     /** The rite for this stack, from {@code quills.json} by item id, else the tier class's numbers; the one place to read a custom enchant on the quill when there is one. */

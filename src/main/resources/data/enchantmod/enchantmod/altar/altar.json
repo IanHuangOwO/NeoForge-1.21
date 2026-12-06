@@ -1,7 +1,8 @@
 {
   "spin": {
     "ramp_up_ticks": 60,
-    "ramp_down_ticks": 40
+    "ramp_down_ticks": 40,
+    "finale_ticks": 80
   },
   "cost": {
     "power_per_level": 2,
@@ -10,12 +11,7 @@
   "drain_ticks_per_book": 100,
   "max_charge_ticks": 1200,
   "books_per_shelf": 6,
-  "max_allays": -1,
-  "scan": [
-    { "radius": 8, "min_y": -13, "max_y": 13 },
-    { "radius": 16, "min_y": -15, "max_y": 15 },
-    { "radius": 32, "min_y": -17, "max_y": 17 }
-  ],
+  "sphere_search": { "radius": 16, "min_y": -15, "max_y": 15 },
   "rarities": {
     "common": 1,
     "uncommon": 2,

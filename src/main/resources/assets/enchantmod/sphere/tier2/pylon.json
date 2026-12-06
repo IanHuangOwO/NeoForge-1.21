@@ -1,0 +1,298 @@
+{
+ "comment": "Pylon 0 stands at the low x, low z corner. Units: blocks, relative to the core block's minimum corner. For pylon i (0..3): rotate everything by i * 90 degrees about the vertical line through the core centre (x 0.5, z 0.5), then draw as written. Gear: translate(pos), rotate(quat), rotateY(phase + ratio * angle), draw model; 'angle' names the shared angle to use: pylonAngle (pylon clockwork, slow) or ringAngle (the great ring's own turn angle, radians). Crystal: rotateY(ratio * pylonAngle) about the pylon axis, so it turns with the turntable gear under it (gear crystal_table, same shaft as high_flat and top_flat), and move it up and down by bob_px. Ring: rotateY(ringAngle) about the core's vertical line.",
+ "pylon_axis": [
+  -5.0,
+  -5.0
+ ],
+ "pylon_base_y": -7.0,
+ "ring": {
+  "model": "altar2_ring",
+  "teeth": 76,
+  "suggested_speed_deg_per_s": 1.5
+ },
+ "pylon_gear_speed_deg_per_s": 10.0,
+ "gears": [
+  {
+   "model": "altar2_pgear_medium",
+   "pos": [
+    -5.0,
+    -5.5,
+    -5.0
+   ],
+   "quat": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "phase": 0.0,
+   "ratio": 1.0,
+   "angle": "pylonAngle",
+   "name": "low_flat"
+  },
+  {
+   "model": "altar2_pgear_small",
+   "pos": [
+    -5.0,
+    -4.98438,
+    -4.42188
+   ],
+   "quat": [
+    0.70711,
+    0.0,
+    0.0,
+    0.70711
+   ],
+   "phase": 0.0,
+   "ratio": 1.33333,
+   "angle": "pylonAngle",
+   "name": "low_crown"
+  },
+  {
+   "model": "altar2_pgear_large",
+   "pos": [
+    -5.0,
+    -4.98438,
+    -4.0625
+   ],
+   "quat": [
+    0.70711,
+    0.0,
+    0.0,
+    0.70711
+   ],
+   "phase": 0.2,
+   "ratio": 1.33333,
+   "angle": "pylonAngle",
+   "name": "z_wheel"
+  },
+  {
+   "model": "altar2_pgear_small",
+   "pos": [
+    -5.0,
+    -3.57812,
+    -4.04688
+   ],
+   "quat": [
+    0.70711,
+    0.0,
+    0.0,
+    0.70711
+   ],
+   "phase": 0.6472,
+   "ratio": -2.66667,
+   "angle": "pylonAngle",
+   "name": "z_small"
+  },
+  {
+   "model": "altar2_pgear_medium",
+   "pos": [
+    -5.02344,
+    -2.66559,
+    -5.0
+   ],
+   "quat": [
+    -0.18301,
+    -0.68301,
+    -0.18301,
+    0.68301
+   ],
+   "phase": 0.1,
+   "ratio": -0.6,
+   "angle": "pylonAngle",
+   "name": "slant_wheel"
+  },
+  {
+   "model": "altar2_pgear_small",
+   "pos": [
+    -4.6875,
+    -2.08373,
+    -5.0
+   ],
+   "quat": [
+    -0.18301,
+    -0.68301,
+    -0.18301,
+    0.68301
+   ],
+   "phase": 0.3,
+   "ratio": -0.6,
+   "angle": "pylonAngle",
+   "name": "slant_small"
+  },
+  {
+   "model": "altar2_pgear_medium",
+   "pos": [
+    -5.0,
+    -0.75,
+    -5.0
+   ],
+   "quat": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "phase": 0.15,
+   "ratio": -1.0,
+   "angle": "pylonAngle",
+   "name": "high_flat"
+  },
+  {
+   "model": "altar2_pgear_small",
+   "pos": [
+    -4.42188,
+    -0.23438,
+    -5.0
+   ],
+   "quat": [
+    0.5,
+    0.5,
+    -0.5,
+    0.5
+   ],
+   "phase": 0.2,
+   "ratio": -1.33333,
+   "angle": "pylonAngle",
+   "name": "high_crown"
+  },
+  {
+   "model": "altar2_pgear_large",
+   "pos": [
+    -4.0625,
+    -0.23438,
+    -5.0
+   ],
+   "quat": [
+    0.5,
+    0.5,
+    -0.5,
+    0.5
+   ],
+   "phase": 0.1,
+   "ratio": -1.33333,
+   "angle": "pylonAngle",
+   "name": "x_wheel"
+  },
+  {
+   "model": "altar2_pgear_small",
+   "pos": [
+    -4.04688,
+    -1.64062,
+    -5.0
+   ],
+   "quat": [
+    0.5,
+    0.5,
+    -0.5,
+    0.5
+   ],
+   "phase": 0.8472,
+   "ratio": 2.66667,
+   "angle": "pylonAngle",
+   "name": "x_small"
+  },
+  {
+   "model": "altar2_pgear_small",
+   "pos": [
+    -5.0,
+    -0.23438,
+    -5.57812
+   ],
+   "quat": [
+    0.0,
+    0.70711,
+    -0.70711,
+    0.0
+   ],
+   "phase": 0.2,
+   "ratio": -1.33333,
+   "angle": "pylonAngle",
+   "name": "back_crown"
+  },
+  {
+   "model": "altar2_pgear_medium",
+   "pos": [
+    -5.0,
+    1.125,
+    -5.0
+   ],
+   "quat": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "phase": 0.3,
+   "ratio": -1.0,
+   "angle": "pylonAngle",
+   "name": "top_flat"
+  },
+  {
+   "model": "altar2_pgear_small",
+   "pos": [
+    -5.57812,
+    1.64062,
+    -5.0
+   ],
+   "quat": [
+    0.5,
+    -0.5,
+    0.5,
+    0.5
+   ],
+   "phase": 0.4,
+   "ratio": -1.33333,
+   "angle": "pylonAngle",
+   "name": "top_crown"
+  },
+  {
+   "model": "altar2_pgear_medium",
+   "pos": [
+    -5.0,
+    3.0125,
+    -5.0
+   ],
+   "quat": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "phase": 0.0,
+   "ratio": -1.0,
+   "angle": "pylonAngle",
+   "name": "crystal_table"
+  },
+  {
+   "model": "altar2_pinion",
+   "pos": [
+    -4.58242,
+    0.375,
+    -3.39988
+   ],
+   "quat": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "phase": 1.00356,
+   "ratio": -12.66667,
+   "angle": "ringAngle",
+   "name": "pinion"
+  }
+ ],
+ "crystal": {
+  "model": "altar2_crystal",
+  "angle": "pylonAngle",
+  "ratio": -1.0,
+  "bob_px": 1.5,
+  "bob_period_s": 5.0,
+  "y_px": [
+   164.5,
+   179.5
+  ],
+  "sweep_radius_px": 8.5
+ }
+}

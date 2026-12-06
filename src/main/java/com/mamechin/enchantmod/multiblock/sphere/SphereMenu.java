@@ -1,6 +1,5 @@
 package com.mamechin.enchantmod.multiblock.sphere;
 
-import com.mamechin.enchantmod.registry.ModBlocks;
 import com.mamechin.enchantmod.registry.ModMenus;
 
 import net.minecraft.network.FriendlyByteBuf;
@@ -54,6 +53,7 @@ public class SphereMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, ModBlocks.SPHERE_CORE.get());
+        // any tier's core; stillValid(access, player, block) checks one block only
+        return access.evaluate((level, pos) -> level.getBlockState(pos).getBlock() instanceof SphereCoreBlock && player.canInteractWithBlock(pos, 4.0 + SphereTiers.reach(2)), true); // opened from a part up to the rings away
     }
 }

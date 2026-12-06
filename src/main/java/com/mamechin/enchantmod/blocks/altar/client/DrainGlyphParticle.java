@@ -11,7 +11,7 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 
 /**
- * A vanilla enchant glyph (the sga sprites) that wanders from a bookshelf to the altar or the wheel's hub on its own random path
+ * A vanilla enchant glyph (the sga sprites) that wanders from a bookshelf to the altar on its own random path
  * ({@link GlyphPath}) and lands exactly on it. Its life grows with the distance so far glyphs do not race. Fully lit.
  */
 public class DrainGlyphParticle extends TextureSheetParticle {

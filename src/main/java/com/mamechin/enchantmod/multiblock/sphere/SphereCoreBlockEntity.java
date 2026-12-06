@@ -1,11 +1,16 @@
 package com.mamechin.enchantmod.multiblock.sphere;
 
 import com.mamechin.enchantmod.blocks.altar.AltarBlockEntity;
+import com.mamechin.enchantmod.blocks.altar.AltarSpin;
 import com.mamechin.enchantmod.registry.ModBlockEntities;
 import com.mamechin.enchantmod.multiblock.GuidedCoreBlockEntity;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+
+import com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity;
+import com.mamechin.enchantmod.multiblock.AreaScan;
 
 import com.mamechin.enchantmod.balance.Balance;
 import com.mamechin.enchantmod.registry.ModDataComponents;
@@ -40,11 +45,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
- * Holds the build guide and the altar link ({@link GuidedCoreBlockEntity}), and on the client the formed sphere's animation clock: it
+ * Holds the build guide and the altar link ({@link GuidedCoreBlockEntity}), the bookshelves its scan linked (author, 2026-12-06: the
+ * sphere links the shelves and the altar links the sphere) with their enchant power, and on the client the formed sphere's animation clock: it
  * always runs (Fable's design, author 2026-11-22), at {@link #IDLE_PACE} at rest (author, 2026-11-22: half speed) and up to
  * {@link #MAX_PACE} with the linked altar's spin. Ticks are accumulated, not multiplied, so the motion does not jump when the pace changes.
  * It also holds a bound Yggdrasil ({@link YggdrasilItem}, one slot, opened from the formed sphere): on the server it grows while its
- * owner is online, and every few seconds (by stage) it looks through the linked altar's shelves in a random order and refills the first
+ * owner is online, and every few seconds (by stage) it looks through the sphere's shelves in a random order and refills the first
  * book it can ({@link Refill}: an enchanted book under its cap gets one enchant raised, a plain book gets a first enchant), paid from
  * the owner's XP. While the altar enchants it refills {@link #ENCHANTING_FACTOR} times as often, at that many times the XP.
  */
@@ -54,6 +60,10 @@ public class SphereCoreBlockEntity extends GuidedCoreBlockEntity implements Menu
     private static final int ENCHANTING_FACTOR = 2;
     /** Client only: animation time in ticks. */
     private float clock;
+    /** The chiseled bookshelves linked by the last scan. */
+    private List<BlockPos> shelves = List.of();
+    /** Enchant power in the linked shelves, refreshed by the server once a second. Synced. */
+    private int power;
     private final ItemStackHandler tree = new ItemStackHandler(1) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
@@ -70,15 +80,110 @@ public class SphereCoreBlockEntity extends GuidedCoreBlockEntity implements Menu
         super(ModBlockEntities.SPHERE_CORE.get(), pos, state);
     }
 
+    /** 0 to 2, from the core block. */
+    public int tier() {
+        return getBlockState().getBlock() instanceof SphereCoreBlock core ? core.tier() : 0;
+    }
+
+    public boolean formed() {
+        return getBlockState().getBlock() instanceof SphereCoreBlock && getBlockState().getValue(SphereCoreBlock.FORMED);
+    }
+
+    /** The chiseled bookshelves linked by the last scan. */
+    public List<BlockPos> shelves() {
+        return shelves;
+    }
+
+    public int power() {
+        return power;
+    }
+
+    /** Links every chiseled bookshelf in the tier's area ({@code sphere/sphere.json}). Server side only. */
+    public void scan(Player player) {
+        AltarBlockEntity altar = linkedAltar();
+        if (altar != null && altar.busy()) {
+            player.displayClientMessage(Component.translatable("message.enchantmod.altar.busy"), true);
+            return;
+        }
+        shelves = AreaScan.blockEntitiesIn(level, worldPosition, SphereTiers.tier(tier()).scan()).stream()
+                .filter(be -> be instanceof ChiseledBookShelfBlockEntity || be instanceof CreativeShelfBlockEntity).map(be -> be.getBlockPos()).toList();
+        power = currentPower();
+        sync();
+        player.displayClientMessage(Component.translatable("message.enchantmod.sphere.scanned", tier(), shelves.size(), CreativeShelfBlockEntity.display(power)), true);
+    }
+
+    private int currentPower() {
+        return AltarBlockEntity.shelfPower(level, shelves);
+    }
+
     /** The linked altar if it still links this sphere back, else null. */
     public AltarBlockEntity linkedAltar() {
         return altar() != null && level != null && level.getBlockEntity(altar()) instanceof AltarBlockEntity a && worldPosition.equals(a.sphere()) ? a : null;
     }
 
-    /** Animation speed: {@link #IDLE_PACE} at rest, up to {@link #MAX_PACE} at the altar's full spin. */
+    /**
+     * Animation speed: {@link #IDLE_PACE} at rest, up to {@link #MAX_PACE} at the altar's full spin; full through the warm-up of an altar that
+     * took over from the queue, so the sphere does not slow down between queued enchantings (author, 2026-12-06).
+     */
     public float pace(float partialTick) {
+        return IDLE_PACE + (MAX_PACE - IDLE_PACE) * glow(partialTick);
+    }
+
+    /** How far the linked altar's spin carries the sphere, 0 at rest to 1 enchanting: its pace and how strongly its glow shows. */
+    public float glow(float partialTick) {
         AltarBlockEntity altar = linkedAltar();
-        return IDLE_PACE + (MAX_PACE - IDLE_PACE) * (altar == null ? 0 : altar.speed(partialTick));
+        return altar == null ? 0 : altar.chained() && altar.phase() == AltarSpin.WARMUP ? 1 : altar.speed(partialTick);
+    }
+
+    /** Altars waiting to enchant with this sphere, first in line first (author, 2026-12-06). Server side, saved. */
+    private final List<BlockPos> waiting = new ArrayList<>();
+
+    /** True while {@code altar} spins up, charges or finishes: the sphere is taken; its cool-down already frees it. */
+    private static boolean enchanting(AltarBlockEntity altar) {
+        int p = altar.phase();
+        return p == AltarSpin.WARMUP || p == AltarSpin.CHARGE || p == AltarSpin.FINALE;
+    }
+
+    /**
+     * The altar at {@code pos} wants this sphere: it gets it (the sphere follows it) unless another altar is enchanting with it now or
+     * altars are already waiting; then false, and the caller should {@link #enqueue}.
+     */
+    public boolean claim(BlockPos pos) {
+        AltarBlockEntity current = linkedAltar();
+        if (current != null && !current.getBlockPos().equals(pos) && enchanting(current)) return false;
+        if (!waiting.isEmpty() && !waiting.get(0).equals(pos)) return false;
+        waiting.remove(pos);
+        setAltar(pos);
+        return true;
+    }
+
+    /** Puts the altar at {@code pos} in line; how many enchantings are ahead of it (the running one included). */
+    public int enqueue(BlockPos pos) {
+        if (!waiting.contains(pos)) waiting.add(pos);
+        setChanged();
+        AltarBlockEntity current = linkedAltar();
+        return waiting.indexOf(pos) + (current != null && enchanting(current) ? 1 : 0);
+    }
+
+    public void leaveQueue(BlockPos pos) {
+        if (waiting.remove(pos)) setChanged();
+    }
+
+    public boolean queued(BlockPos pos) {
+        return waiting.contains(pos);
+    }
+
+    /** Once the enchanting altar is done (cooling down or gone), the next waiting altar that can start takes the sphere over. */
+    private void nextInLine() {
+        AltarBlockEntity current = linkedAltar();
+        if (waiting.isEmpty() || (current != null && enchanting(current))) return;
+        while (!waiting.isEmpty()) {
+            BlockPos pos = waiting.remove(0);
+            setChanged();
+            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AltarBlockEntity altar) || altar.phase() != AltarSpin.QUEUED || !worldPosition.equals(altar.sphere())) continue;
+            setAltar(pos);
+            if (altar.beginFromQueue()) return;
+        }
     }
 
     /** Animation time in seconds, smoothed with the partial tick. */
@@ -94,8 +199,24 @@ public class SphereCoreBlockEntity extends GuidedCoreBlockEntity implements Menu
         return tree;
     }
 
-    /** Server side, while formed: grows the tree and refills a book on its stage's schedule. Nothing happens while its owner is offline. */
+    /**
+     * Server side, while formed: refreshes the shelves' power once a second, grows the tree and refills a book on its stage's schedule.
+     * The tree does nothing while its owner is offline.
+     */
     public void serverTick() {
+        nextInLine();
+        if (level.getGameTime() % 20 == 0) {
+            // the stand stays plain blocks, so nothing tells the core when one is broken: it looks once a second
+            if (!SphereTiers.standIntact(level, worldPosition, tier())) {
+                SphereCoreBlock.unform(level, worldPosition);
+                return;
+            }
+            int now = currentPower();
+            if (now != power) {
+                power = now;
+                sync();
+            }
+        }
         ItemStack stack = tree.getStackInSlot(0);
         TreeData data = stack.get(ModDataComponents.TREE);
         if (data == null || level == null || level.getServer() == null) return;
@@ -112,21 +233,20 @@ public class SphereCoreBlockEntity extends GuidedCoreBlockEntity implements Menu
         long interval = stage.checkSeconds() * 20L;
         if (time % (interval / ENCHANTING_FACTOR) != 0) return;
         AltarBlockEntity altar = linkedAltar();
-        if (altar == null) return;
-        if (altar.busy()) refill(altar, owner, stage.xpPerPower() * ENCHANTING_FACTOR);
-        else if (time % interval == 0) refill(altar, owner, stage.xpPerPower());
+        if (altar != null && altar.busy()) refill(owner, stage.xpPerPower() * ENCHANTING_FACTOR);
+        else if (time % interval == 0) refill(owner, stage.xpPerPower());
     }
 
     /**
      * Adds one level to the first book that can take one its owner can pay for: {@code xpPerPower} times the enchant's rarity weight, the
      * power the level adds (author, 2026-12-04: rarer enchants cost more to refill).
      */
-    private void refill(AltarBlockEntity altar, ServerPlayer owner, int xpPerPower) {
+    private void refill(ServerPlayer owner, int xpPerPower) {
         int xp = Xp.total(owner.experienceLevel, owner.experienceProgress);
         if (xp < xpPerPower) return;
-        List<BlockPos> shelves = new ArrayList<>(altar.shelves());
-        Util.shuffle(shelves, level.random);
-        for (BlockPos pos : shelves) {
+        List<BlockPos> order = new ArrayList<>(shelves);
+        Util.shuffle(order, level.random);
+        for (BlockPos pos : order) {
             if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity shelf)) continue;
             List<Integer> slots = new ArrayList<>(List.of(0, 1, 2, 3, 4, 5));
             Util.shuffle(slots, level.random);
@@ -181,11 +301,18 @@ public class SphereCoreBlockEntity extends GuidedCoreBlockEntity implements Menu
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("tree", tree.serializeNBT(registries));
+        tag.putLongArray("shelves", shelves.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putInt("power", power);
+        tag.putLongArray("waiting", waiting.stream().mapToLong(BlockPos::asLong).toArray());
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         if (tag.contains("tree")) tree.deserializeNBT(registries, tag.getCompound("tree"));
+        shelves = Arrays.stream(tag.getLongArray("shelves")).mapToObj(BlockPos::of).toList();
+        power = tag.getInt("power");
+        waiting.clear();
+        Arrays.stream(tag.getLongArray("waiting")).mapToObj(BlockPos::of).forEach(waiting::add);
     }
 }

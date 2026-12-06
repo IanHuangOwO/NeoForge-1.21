@@ -11,25 +11,30 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * The tunable numbers of the altar, the enchant cubes, the quills, the printing press, the cauldron heat sources and the book level cap, read from data packs (pure). Each lives in
+ * The tunable numbers of the altar, the Armillary sphere tiers, the enchant cubes, the quills, the printing press, the cauldron heat sources and the book level cap, read from data packs (pure). Each lives in
  * {@code data/<namespace>/enchantmod/} at the path in {@link #FILES}; every pack's copy is merged key by key in load order (objects
  * merge, anything else is replaced), so a pack changes single values. This is a trust boundary: a wrong value is dropped with a
  * warning and the default (the shipped number) is used. The server sends the merged files to clients, which parse them the same way.
  */
-public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> quills, Press press, Map<String, Heat> heat, Books books, Yggdrasil yggdrasil) {
+public record Balance(Altar altar, Sphere sphere, Map<String, Cube> cubes, Map<String, Quill> quills, Press press, Map<String, Heat> heat, Books books, Yggdrasil yggdrasil) {
     /** File name to its path under {@code data/<namespace>/enchantmod/}, grouped by feature. */
-    public static final Map<String, String> FILES = Map.of("altar", "altar/altar.json", "cubes", "items/cubes.json", "quills", "items/quills.json", "press", "press/press.json",
-            "heat", "cauldron/heat.json", "books", "items/books.json",
-            "yggdrasil", "items/yggdrasil.json");
+    public static final Map<String, String> FILES = Map.ofEntries(Map.entry("altar", "altar/altar.json"), Map.entry("cubes", "items/cubes.json"),
+            Map.entry("quills", "items/quills.json"), Map.entry("press", "press/press.json"), Map.entry("heat", "cauldron/heat.json"),
+            Map.entry("books", "items/books.json"), Map.entry("yggdrasil", "items/yggdrasil.json"), Map.entry("sphere", "sphere/sphere.json"),
+            Map.entry("sphere_tier0", "sphere/tier0.json"), Map.entry("sphere_tier1", "sphere/tier1.json"), Map.entry("sphere_tier2", "sphere/tier2.json"));
 
-    /** The scan cylinder of a tier: radius and the lowest and highest row, all relative to the altar. */
+    /** How many sphere tiers there are, each with its pattern file {@code sphere_tier<n>}. */
+    public static final int SPHERE_TIERS = 3;
+
+    /** A scan cylinder: radius and the lowest and highest row, all relative to the block that scans (a sphere core, or the altar). */
     public record Area(int radius, int minY, int maxY) {}
 
     /**
-     * Spin timing in ticks, the longest one enchant charges, the scan area per tier (index = tier; a higher tier uses the last), the cost
-     * per enchant level and how much it grows with each level, how many books one shelf gives, how many allays one altar can bind (-1 = no limit), and the book weights: rarity name to power per level, enchantment id to rarity name.
+     * Spin timing in ticks (warm-up, cool-down, and the finale from the cube's shatter to the merge into the item), the longest one enchant charges, the area the altar's scan looks for a formed sphere core in, the cost per
+     * enchant level and how much it grows with each level, how many books one shelf gives, and the book weights: rarity name to power
+     * per level, enchantment id to rarity name.
      */
-    public record Altar(int rampUp, int rampDown, int drainTicksPerBook, int maxChargeTicks, int costPerLevel, double levelGrowth, int booksPerShelf, int maxAllays, List<Area> scan,
+    public record Altar(int rampUp, int rampDown, int finaleTicks, int drainTicksPerBook, int maxChargeTicks, Area sphereSearch, int costPerLevel, double levelGrowth, int booksPerShelf,
             Map<String, Integer> rarities, Map<String, String> enchantments, String defaultRarity) {
         /** Power per level of the enchantment {@code id} ("namespace:path"): its rarity's weight, else the default rarity's, else 1. */
         public int weight(String id) {
@@ -50,9 +55,20 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
             double cost = (double) level * weight(id) * costPerLevel * Math.pow(levelGrowth, level - 1);
             return (int) Math.min(MAX_COST, Math.ceil(cost - 1e-9));
         }
+    }
 
-        public Area area(int tier) {
-            return scan.get(Math.max(0, Math.min(tier, scan.size() - 1)));
+    /**
+     * One tier of the Armillary sphere (author, 2026-12-06: the sphere is the altar's frame, three sizes): the area its scan links
+     * bookshelves in and its bound allays work in, and its structure, read from its pattern file ({@link SphereStructure}; author,
+     * 2026-12-06: stored as JSON instead of computed from radii, with the empty cells required to be air).
+     */
+    public record SphereTier(Area scan, SphereStructure structure) {}
+
+    /** The sphere tiers (index = tier) and how many allays one sphere can bind (-1 = no limit). */
+    public record Sphere(List<SphereTier> tiers, int maxAllays) {
+        /** The numbers of {@code tier}; a tier past the list uses the last. */
+        public SphereTier tier(int tier) {
+            return tiers.get(Math.max(0, Math.min(tier, tiers.size() - 1)));
         }
     }
 
@@ -99,14 +115,25 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
     /** Ticks the press takes per template (the stroke animation is played to fit). */
     public record Press(int ticksPerTemplate) {}
 
-    public static final Altar DEFAULT_ALTAR = new Altar(60, 40, 100, 1200, 2, 1.19, 6, -1,
-            List.of(new Area(8, -13, 13), new Area(16, -15, 15), new Area(32, -17, 17)), Map.of(), Map.of(), "");
+    public static final Altar DEFAULT_ALTAR = new Altar(60, 40, 80, 100, 1200, new Area(16, -15, 15), 2, 1.19, 6, Map.of(), Map.of(), "");
+    public static final Sphere DEFAULT_SPHERE = new Sphere(List.of(new SphereTier(new Area(8, -13, 13), bundled(0)), new SphereTier(new Area(16, -15, 15), bundled(1)),
+            new SphereTier(new Area(32, -17, 17), bundled(2))), -1);
+
+    /** The shipped pattern of {@code tier}, read from the mod's own resources; {@link SphereStructure#EMPTY} if it cannot be read. */
+    private static SphereStructure bundled(int tier) {
+        try (var in = Balance.class.getResourceAsStream("/data/enchantmod/enchantmod/" + FILES.get("sphere_tier" + tier))) {
+            if (in == null) return SphereStructure.EMPTY;
+            return SphereStructure.parse(JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject());
+        } catch (Exception ex) {
+            return SphereStructure.EMPTY;
+        }
+    }
     public static final Press DEFAULT_PRESS = new Press(20);
     public static final Books DEFAULT_BOOKS = new Books(true, List.of(2, 4, 16));
     public static final Yggdrasil DEFAULT_YGGDRASIL = new Yggdrasil(24000, List.of(new Stage("seed", 0, 7, 50, 120), new Stage("sprout", 10, 10, 40, 90),
             new Stage("sapling", 50, 15, 30, 60), new Stage("young_tree", 150, 25, 22, 40), new Stage("elder_tree", 400, 40, 15, 25),
             new Stage("yggdrasil", 1000, 60, 10, 2)));
-    public static final Balance DEFAULT = new Balance(DEFAULT_ALTAR, Map.of(), Map.of(), DEFAULT_PRESS, Map.of(), DEFAULT_BOOKS, DEFAULT_YGGDRASIL);
+    public static final Balance DEFAULT = new Balance(DEFAULT_ALTAR, DEFAULT_SPHERE, Map.of(), Map.of(), DEFAULT_PRESS, Map.of(), DEFAULT_BOOKS, DEFAULT_YGGDRASIL);
 
     private static volatile Balance current = DEFAULT;
 
@@ -150,7 +177,7 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
 
     /** Parses the merged files (name to JSON text, names as the keys of {@link #FILES}); a missing file or value keeps its default. */
     public static Balance parse(Map<String, String> files, Consumer<String> warn) {
-        return new Balance(altar(object(files.get("altar"), "altar", warn), warn), cubes(object(files.get("cubes"), "cubes", warn), warn),
+        return new Balance(altar(object(files.get("altar"), "altar", warn), warn), sphere(object(files.get("sphere"), "sphere", warn), files, warn), cubes(object(files.get("cubes"), "cubes", warn), warn),
                 quills(object(files.get("quills"), "quills", warn), warn), press(object(files.get("press"), "press", warn), warn),
                 heat(object(files.get("heat"), "heat", warn), warn), books(object(files.get("books"), "books", warn), warn),
                 yggdrasil(object(files.get("yggdrasil"), "yggdrasil", warn), warn));
@@ -202,29 +229,18 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
         JsonObject spin = child(o, "spin", "altar", warn), cost = child(o, "cost", "altar", warn);
         int rampUp = integer(spin, "ramp_up_ticks", d.rampUp(), 1, "altar.spin", warn);
         int rampDown = integer(spin, "ramp_down_ticks", d.rampDown(), 1, "altar.spin", warn);
+        int finaleTicks = integer(spin, "finale_ticks", d.finaleTicks(), 20, "altar.spin", warn);
         int drainTicksPerBook = integer(o, "drain_ticks_per_book", d.drainTicksPerBook(), 1, "altar", warn);
         int maxChargeTicks = integer(o, "max_charge_ticks", d.maxChargeTicks(), 1, "altar", warn);
         int costPerLevel = integer(cost, "power_per_level", d.costPerLevel(), 0, "altar.cost", warn);
         double levelGrowth = number(cost, "level_growth", d.levelGrowth(), 1, "altar.cost", warn);
         int booksPerShelf = integer(o, "books_per_shelf", d.booksPerShelf(), 1, "altar", warn);
-        int maxAllays = integer(o, "max_allays", d.maxAllays(), -1, "altar", warn);
-
-        List<Area> scan = d.scan();
-        if (o.has("scan")) {
+        Area sphereSearch = d.sphereSearch();
+        if (o.has("sphere_search")) {
             try {
-                List<Area> list = new ArrayList<>();
-                for (JsonElement e : o.getAsJsonArray("scan")) {
-                    JsonObject a = e.getAsJsonObject();
-                    int radius = integer(a, "radius", -1, 0, "altar.scan", warn);
-                    if (radius < 0 || !a.has("min_y") || !a.has("max_y")) throw new IllegalArgumentException("each tier needs radius, min_y and max_y");
-                    int minY = a.get("min_y").getAsInt(), maxY = a.get("max_y").getAsInt();
-                    if (maxY < minY) throw new IllegalArgumentException("max_y below min_y");
-                    list.add(new Area(Math.min(radius, 32), minY, maxY)); // radius capped at 32: the scan reads the block entities of the chunks the area touches
-                }
-                if (list.isEmpty()) throw new IllegalArgumentException("empty");
-                scan = List.copyOf(list);
+                sphereSearch = area(o.get("sphere_search"));
             } catch (RuntimeException ex) {
-                warn.accept("altar.scan ignored: " + ex.getMessage());
+                warn.accept("altar.sphere_search ignored: " + ex.getMessage());
             }
         }
 
@@ -259,7 +275,52 @@ public record Balance(Altar altar, Map<String, Cube> cubes, Map<String, Quill> q
             }
         }
         if (!defaultRarity.isEmpty() && !rarities.containsKey(defaultRarity)) warn.accept("altar.default_rarity " + defaultRarity + " is unknown; unlisted enchantments are worth 1");
-        return new Altar(rampUp, rampDown, drainTicksPerBook, maxChargeTicks, costPerLevel, levelGrowth, booksPerShelf, maxAllays, scan, Map.copyOf(rarities), Map.copyOf(enchantments), defaultRarity);
+        return new Altar(rampUp, rampDown, finaleTicks, drainTicksPerBook, maxChargeTicks, sphereSearch, costPerLevel, levelGrowth, booksPerShelf, Map.copyOf(rarities), Map.copyOf(enchantments), defaultRarity);
+    }
+
+    /** A scan cylinder from {@code {"radius", "min_y", "max_y"}}; the radius is capped at 32 (a scan reads the block entities of the chunks the area touches). */
+    private static Area area(JsonElement e) {
+        JsonObject a = e.getAsJsonObject();
+        if (!a.has("radius") || !a.has("min_y") || !a.has("max_y")) throw new IllegalArgumentException("needs radius, min_y and max_y");
+        int radius = a.get("radius").getAsInt(), minY = a.get("min_y").getAsInt(), maxY = a.get("max_y").getAsInt();
+        if (radius < 0) throw new IllegalArgumentException("negative radius");
+        if (maxY < minY) throw new IllegalArgumentException("max_y below min_y");
+        return new Area(Math.min(radius, 32), minY, maxY);
+    }
+
+    /** {@code sphere.json} gives each tier's scan area ({@code tiers}, a tier past the list uses the last) and the allay limit; each tier's structure is its own file. */
+    private static Sphere sphere(JsonObject o, Map<String, String> files, Consumer<String> warn) {
+        Sphere d = DEFAULT_SPHERE;
+        int maxAllays = integer(o, "max_allays", d.maxAllays(), -1, "sphere", warn);
+        List<Area> scans = d.tiers().stream().map(SphereTier::scan).toList();
+        if (o.has("tiers")) {
+            try {
+                List<Area> list = new ArrayList<>();
+                for (JsonElement e : o.getAsJsonArray("tiers")) {
+                    JsonObject t = e.getAsJsonObject();
+                    if (!t.has("scan")) throw new IllegalArgumentException("each tier needs a scan area");
+                    list.add(area(t.get("scan")));
+                }
+                if (list.isEmpty()) throw new IllegalArgumentException("empty");
+                scans = List.copyOf(list);
+            } catch (RuntimeException ex) {
+                warn.accept("sphere.tiers ignored: " + ex.getMessage());
+            }
+        }
+        List<SphereTier> tiers = new ArrayList<>();
+        for (int tier = 0; tier < SPHERE_TIERS; tier++) {
+            SphereStructure structure = d.tier(tier).structure();
+            String name = "sphere_tier" + tier, text = files.get(name);
+            if (text != null) {
+                try {
+                    structure = SphereStructure.parse(JsonParser.parseString(text).getAsJsonObject());
+                } catch (RuntimeException ex) {
+                    warn.accept(FILES.get(name) + " ignored: " + ex.getMessage());
+                }
+            }
+            tiers.add(new SphereTier(scans.get(Math.min(tier, scans.size() - 1)), structure));
+        }
+        return new Sphere(List.copyOf(tiers), maxAllays);
     }
 
     private static Map<String, Cube> cubes(JsonObject o, Consumer<String> warn) {

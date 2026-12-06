@@ -8,7 +8,6 @@ import com.mamechin.enchantmod.blocks.cauldron.CauldronSize;
 import java.util.function.Supplier;
 
 import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlockEntity;
-import com.mamechin.enchantmod.multiblock.wheel.WheelCoreBlockEntity;
 
 import com.mamechin.enchantmod.EnchantMod;
 import com.mamechin.enchantmod.blocks.scribing.ScribingTableBlockEntity;
@@ -28,6 +27,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<ScribingTableBlockEntity>> SCRIBING_TABLE = BLOCK_ENTITIES.register("scribing_table",
             () -> BlockEntityType.Builder.of(ScribingTableBlockEntity::new, ModBlocks.SCRIBING_TABLE.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity>> CREATIVE_SHELF = BLOCK_ENTITIES.register("creative_bookshelf",
+            () -> BlockEntityType.Builder.of(com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity::new, ModBlocks.CREATIVE_BOOKSHELF.get()).build(null));
     public static final Supplier<BlockEntityType<AltarBlockEntity>> ALTAR = BLOCK_ENTITIES.register("altar",
             () -> BlockEntityType.Builder.of(AltarBlockEntity::new, ModBlocks.ALTAR.get()).build(null));
 
@@ -37,12 +38,9 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<PrintingPressBlockEntity>> PRINTING_PRESS = BLOCK_ENTITIES.register("printing_press",
             () -> BlockEntityType.Builder.of(PrintingPressBlockEntity::new, ModBlocks.PRINTING_PRESS.get()).build(null));
 
-    /** Holds nothing; it is there so the wheel can be drawn from the core. */
-    public static final Supplier<BlockEntityType<WheelCoreBlockEntity>> WHEEL_CORE = BLOCK_ENTITIES.register("wheel_core",
-            () -> BlockEntityType.Builder.of(WheelCoreBlockEntity::new, ModBlocks.WHEEL_CORE.get()).build(null));
 
     public static final Supplier<BlockEntityType<SphereCoreBlockEntity>> SPHERE_CORE = BLOCK_ENTITIES.register("sphere_core",
-            () -> BlockEntityType.Builder.of(SphereCoreBlockEntity::new, ModBlocks.SPHERE_CORE.get()).build(null));
+            () -> BlockEntityType.Builder.of(SphereCoreBlockEntity::new, ModBlocks.SPHERE_CORES.stream().map(b -> b.get()).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
 
     private ModBlockEntities() {}
 }

@@ -1,0 +1,8 @@
+{
+  "max_allays": -1,
+  "tiers": [
+    { "scan": { "radius": 8, "min_y": -13, "max_y": 13 } },
+    { "scan": { "radius": 16, "min_y": -15, "max_y": 15 } },
+    { "scan": { "radius": 32, "min_y": -17, "max_y": 17 } }
+  ]
+}

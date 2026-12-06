@@ -24,7 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * A multiblock core (spinning wheel, glass sphere). It can show a build guide: a quill on the unformed core turns the guide on or off
+ * A multiblock core (the Armillary sphere's). It can show a build guide: a quill on the unformed core turns the guide on or off
  * (synced, saved), and forming turns it off; the core's renderer draws the missing blocks as ghosts while it is on. It also remembers
  * the altar whose scan last linked it (synced), so the renderer can follow that altar's enchanting. Shift and right click with the
  * creative quill builds the missing blocks and forms it.

@@ -1,5 +1,7 @@
 package com.mamechin.enchantmod.blocks.altar.client;
 
+import com.mamechin.enchantmod.client.GlowFade;
+
 import com.mamechin.enchantmod.blocks.altar.AltarBlockEntity;
 import com.mamechin.enchantmod.EnchantMod;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -8,7 +10,6 @@ import com.mojang.math.Axis;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -24,13 +25,14 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 
 /**
  * Draws the flyer (Fable's {@code altar_flyer}, turning about the block's vertical axis) with the cube as its bobbin in the socket,
- * and the item floating above. While enchanting, the flyer's and the pillar's glow layers are drawn at full brightness. With a
- * spinning wheel linked (tier 2) the wheel shows the cube too. The pillar itself is the block model.
+ * and the item floating above. While enchanting, the flyer's and the pillar's glow layers are drawn at full brightness, fading in and out with the spin ({@link GlowFade}). The pillar
+ * itself is the block model.
  */
 public class AltarRenderer implements BlockEntityRenderer<AltarBlockEntity> {
     public static final ModelResourceLocation FLYER = part("altar_flyer"), FLYER_GLOW = part("altar_flyer_glow"), BASE_GLOW = part("altar_base_glow");
 
     private final ItemRenderer itemRenderer;
+    private final GlowFade fade = new GlowFade();
 
     public AltarRenderer(BlockEntityRendererProvider.Context context) {
         this.itemRenderer = context.getItemRenderer();
@@ -55,21 +57,22 @@ public class AltarRenderer implements BlockEntityRenderer<AltarBlockEntity> {
             itemRenderer.renderStatic(item, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffer, level, 0);
             pose.popPose();
         }
-        boolean active = altar.speed(partialTick) > 0;
+        float strength = altar.glow(partialTick); // the glow fades in and out with the spin; a queued altar is lit but still (author, 2026-12-06)
         VertexConsumer consumer = buffer.getBuffer(RenderType.cutout());
-        if (active) draw(pose, consumer, BASE_GLOW, LightTexture.FULL_BRIGHT, overlay);
+        if (strength > 0) fade.add(pose, BASE_GLOW);
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(altar.angle(partialTick)));
         pose.translate(-0.5, 0, -0.5);
         draw(pose, consumer, FLYER, light, overlay);
-        if (active) draw(pose, consumer, FLYER_GLOW, LightTexture.FULL_BRIGHT, overlay);
+        if (strength > 0) fade.add(pose, FLYER_GLOW);
         if (!cube.isEmpty()) {
             pose.translate(0.5, 1.0, 0.5); // the 8 px socket in the middle of the flyer, y 12 to 20 px
             pose.scale(0.5F, 0.5F, 0.5F);
             itemRenderer.renderStatic(cube, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY, pose, buffer, level, 1);
         }
         pose.popPose();
+        fade.flush(buffer, strength);
         AltarRibbons.draw(altar, partialTick, pose, buffer);
     }
 

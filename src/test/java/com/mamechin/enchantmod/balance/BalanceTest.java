@@ -31,7 +31,30 @@ class BalanceTest {
         assertEquals(20, b.press().ticksPerTemplate());
         assertEquals(new Balance.Cube(3, 10), b.cube("enchantmod:enchant_cube_tier1", new Balance.Cube(3, 10)));
         assertEquals(1, b.altar().weight("minecraft:sharpness"), "no rarities: every level worth 1");
-        assertEquals(new Balance.Area(32, -17, 17), b.altar().area(5), "a higher tier uses the last area");
+        assertEquals(new Balance.Area(32, -17, 17), b.sphere().tier(5).scan(), "a higher tier uses the last");
+        assertEquals(Balance.DEFAULT_SPHERE, b.sphere());
+    }
+
+    @Test
+    void sphereTiers() {
+        List<String> warnings = new ArrayList<>();
+        Balance.Sphere s = Balance.parse(Map.of("sphere", "{ \"max_allays\": 2, \"tiers\": [ { \"scan\": { \"radius\": 40, \"min_y\": -2, \"max_y\": 2 } } ] }",
+                "sphere_tier1", "{ \"key\": { \"@\": \"core\", \".\": \"air\", \"G\": { \"block\": \"tinted_glass\", \"part\": \"shell\" } }, \"layers\": [ [ \"G@.\" ] ] }"),
+                warnings::add).sphere();
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(2, s.maxAllays());
+        assertEquals(new Balance.Area(32, -2, 2), s.tier(2).scan(), "radius capped at 32; a tier past the scans uses the last");
+        assertEquals(List.of(new SphereStructure.Cell(-1, 0, 0, SphereStructure.Kind.SHELL, "minecraft:tinted_glass"), new SphereStructure.Cell(1, 0, 0, SphereStructure.Kind.AIR, "")),
+                s.tier(1).structure().cells(), "offsets from the core; bare id means minecraft");
+        assertEquals(Balance.DEFAULT_SPHERE.tier(0).structure(), s.tier(0).structure(), "a missing pattern file keeps the shipped one");
+        for (String bad : List.of("{ \"tiers\": [] }", "{ \"tiers\": [ { } ] }")) {
+            warnings.clear();
+            assertEquals(Balance.DEFAULT_SPHERE.tier(0).scan(), Balance.parse(Map.of("sphere", bad), warnings::add).sphere().tier(0).scan(), bad);
+            assertEquals(1, warnings.size(), bad);
+        }
+        warnings.clear();
+        assertEquals(Balance.DEFAULT_SPHERE.tier(2).structure(), Balance.parse(Map.of("sphere_tier2", "{ \"key\": {}, \"layers\": [] }"), warnings::add).sphere().tier(2).structure());
+        assertEquals(1, warnings.size(), "a wrong pattern keeps the shipped one, with a warning");
     }
 
     @Test
@@ -66,12 +89,12 @@ class BalanceTest {
     void badValuesAreDroppedWithAWarning() {
         List<String> warnings = new ArrayList<>();
         Balance b = Balance.parse(Map.of(
-                "altar", "{ \"spin\": { \"ramp_up_ticks\": 0 }, \"scan\": [ { \"radius\": 3 } ], \"rarities\": { \"common\": 2, \"neg\": -1 }, \"default_rarity\": \"common\", \"enchantments\": { \"mending\": \"mythic\" } }",
+                "altar", "{ \"spin\": { \"ramp_up_ticks\": 0 }, \"sphere_search\": { \"radius\": 3 }, \"rarities\": { \"common\": 2, \"neg\": -1 }, \"default_rarity\": \"common\", \"enchantments\": { \"mending\": \"mythic\" } }",
                 "cubes", "{ \"enchantmod:enchant_cube_tier0\": { \"capacity\": 9, \"max_level\": 7 }, \"enchantmod:bad\": { \"capacity\": 1 } }",
                 "quills", "{ \"enchantmod:quill_tier0\": { \"power\": 12, \"xp_levels\": 4 } }",
                 "press", "{ \"ticks_per_template\": \"slow\" }"), warnings::add);
         assertEquals(60, b.altar().rampUp());
-        assertEquals(Balance.DEFAULT_ALTAR.scan(), b.altar().scan());
+        assertEquals(Balance.DEFAULT_ALTAR.sphereSearch(), b.altar().sphereSearch());
         assertEquals(2, b.altar().weight("minecraft:mending"), "unknown rarity falls back to the default");
         assertEquals(new Balance.Cube(6, 7), b.cubes().get("enchantmod:enchant_cube_tier0"), "capacity capped at the press's six slots");
         assertTrue(!b.cubes().containsKey("enchantmod:bad"));

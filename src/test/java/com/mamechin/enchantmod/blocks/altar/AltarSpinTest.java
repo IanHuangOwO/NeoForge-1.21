@@ -18,6 +18,7 @@ class AltarSpinTest {
         assertEquals(0.5F, AltarSpin.speed(AltarSpin.WARMUP, 30, 60));
         assertEquals(1, AltarSpin.speed(AltarSpin.WARMUP, 90, 60));
         assertEquals(1, AltarSpin.speed(AltarSpin.CHARGE, 5, 100));
+        assertEquals(1, AltarSpin.speed(AltarSpin.FINALE, 5, 100), "full speed through the finale");
         assertEquals(0.25F, AltarSpin.speed(AltarSpin.COOLDOWN, 30, 40));
         assertEquals(0, AltarSpin.speed(AltarSpin.IDLE, 10, 10));
     }

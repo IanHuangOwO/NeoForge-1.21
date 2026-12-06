@@ -7,9 +7,6 @@ import com.mamechin.enchantmod.blocks.scribing.ScribingTableBlock;
 import com.mamechin.enchantmod.blocks.press.TemplateShelfBlock;
 import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlock;
 import com.mamechin.enchantmod.multiblock.sphere.SpherePartBlock;
-import com.mamechin.enchantmod.multiblock.wheel.WheelBodyBlock;
-import com.mamechin.enchantmod.multiblock.wheel.WheelCoreBlock;
-import com.mamechin.enchantmod.multiblock.wheel.WheelPillarBlock;
 import com.mamechin.enchantmod.EnchantMod;
 
 import net.minecraft.world.level.block.Blocks;
@@ -37,25 +34,25 @@ public final class ModBlocks {
     public static final DeferredBlock<PrintingPressBlock> PRINTING_PRESS = BLOCKS.registerBlock("printing_press",
             PrintingPressBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.ANVIL).noOcclusion());
 
-    /** A formed wheel or sphere core gives a faint light, the enchanting table's 7 like the altar (author, 2026-11-23). */
+    /** A formed sphere core gives a faint light, the enchanting table's 7 like the altar (author, 2026-11-23). */
     private static final java.util.function.ToIntFunction<net.minecraft.world.level.block.state.BlockState> FORMED_GLOW = state -> state.getValue(com.mamechin.enchantmod.multiblock.Multiblock.FORMED) ? 7 : 0;
 
-    public static final DeferredBlock<WheelCoreBlock> WHEEL_CORE = BLOCKS.registerBlock("wheel_core",
-            WheelCoreBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.COPPER_BLOCK).noOcclusion().lightLevel(FORMED_GLOW).pushReaction(PushReaction.BLOCK));
+    /** The Armillary cores, tier 0 to 2 (author, 2026-12-06: one core per sphere size; same texture for now). */
+    public static final DeferredBlock<SphereCoreBlock> SPHERE_CORE_TIER0 = sphereCore(0), SPHERE_CORE_TIER1 = sphereCore(1), SPHERE_CORE_TIER2 = sphereCore(2);
+    public static final java.util.List<DeferredBlock<SphereCoreBlock>> SPHERE_CORES = java.util.List.of(SPHERE_CORE_TIER0, SPHERE_CORE_TIER1, SPHERE_CORE_TIER2);
 
-    public static final DeferredBlock<WheelBodyBlock> WHEEL_BODY = BLOCKS.registerBlock("wheel_body",
-            WheelBodyBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_PLANKS).noOcclusion().pushReaction(PushReaction.BLOCK));
+    private static DeferredBlock<SphereCoreBlock> sphereCore(int tier) {
+        return BLOCKS.registerBlock("sphere_core_tier" + tier, properties -> new SphereCoreBlock(tier, properties),
+                BlockBehaviour.Properties.ofFullCopy(Blocks.GOLD_BLOCK).noOcclusion().lightLevel(FORMED_GLOW).pushReaction(PushReaction.BLOCK));
+    }
 
-    /** Smooth basalt inside a formed wheel; no item, drops smooth basalt. */
-    public static final DeferredBlock<WheelPillarBlock> WHEEL_PILLAR = BLOCKS.registerBlock("wheel_pillar",
-            WheelPillarBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.SMOOTH_BASALT).noOcclusion().pushReaction(PushReaction.BLOCK));
-
-    public static final DeferredBlock<SphereCoreBlock> SPHERE_CORE = BLOCKS.registerBlock("sphere_core",
-            SphereCoreBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.GOLD_BLOCK).noOcclusion().lightLevel(FORMED_GLOW).pushReaction(PushReaction.BLOCK));
-
-    /** Glass or waxed copper inside a formed glass sphere; no item, drops what it was. */
+    /** A shell or ring block inside a formed sphere; no item, drops what it was. */
     public static final DeferredBlock<SpherePartBlock> SPHERE_PART = BLOCKS.registerBlock("sphere_part",
             SpherePartBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.GLASS).noOcclusion().pushReaction(PushReaction.BLOCK));
+
+    /** Creative bookshelf: endless enchant power for debugging (author, 2026-12-06). */
+    public static final DeferredBlock<com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlock> CREATIVE_BOOKSHELF = BLOCKS.registerBlock("creative_bookshelf",
+            com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.CHISELED_BOOKSHELF));
 
     private ModBlocks() {}
 }

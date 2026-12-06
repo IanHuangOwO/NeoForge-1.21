@@ -55,6 +55,6 @@ public final class AltarClient {
             return;
         }
         graphics.drawString(mc.font, Component.translatable("gui.enchantmod.altar.tier", altar.tier()), x, y, 0xFFE0C070);
-        graphics.drawString(mc.font, Component.translatable("gui.enchantmod.altar.power", altar.power()), x, y + 10, 0xFFE0C070);
+        graphics.drawString(mc.font, Component.translatable("gui.enchantmod.altar.power", com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity.display(altar.power())), x, y + 10, 0xFFE0C070);
     }
 }

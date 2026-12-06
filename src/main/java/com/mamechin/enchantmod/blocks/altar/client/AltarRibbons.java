@@ -5,7 +5,6 @@ import java.util.function.Function;
 
 import com.mamechin.enchantmod.blocks.altar.AltarBlockEntity;
 import com.mamechin.enchantmod.blocks.altar.AltarSpin;
-import com.mamechin.enchantmod.multiblock.wheel.WheelCoreBlock;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
@@ -18,44 +17,40 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 /**
- * The power of the enchant charging at the altar (author, 2026-11-23; white with a gold shade). From every book feeding it, a ribbon of
- * enchanting-table glyphs flows through the air in an arc, twisting and swaying, to the nearest point of the spinning wheel's ring (tier 1 and 2) or straight
- * to the item (tier 0). The wheel spins it into three twisted threads that run to the item, and
- * round the item the power swirls as a vortex (author, 2026-11-24, from a reference picture): strands spiral in from
- * a wide band at the item's height and stretch up and down along the axis, round a few tight core helices. Glyphs are vanilla's {@code sga_*} particle sprites drawn camera-facing; the ribbon's sheen, the threads and
- * the coil are camera-facing strips in vanilla's additive lightning render type. Each enchant (author, 2026-11-24): the ribbon flies out of
- * the shelf, its head racing to the wheel; once the enchant is fixed its tail leaves the shelf and is drawn into the wheel while the next
- * ribbon already flies out.
+ * The enchanting's glyph light (author, 2026-11-23; white with a gold shade; reworked 2026-12-06). While each enchant charges, a ribbon
+ * of enchanting-table glyphs flows from every book feeding it, in a wild arc, twisting and swaying, into the centre of the linked
+ * Armillary sphere (author, 2026-12-06; it went to the spinning wheel before). Each enchant: the ribbon flies out of the shelf, its head
+ * reaching the sphere in {@link #RIBBON_OUT} ticks, and stays joined to the shelf until the enchant's power is in; then its tail leaves
+ * the shelf and is pulled into the sphere while the next ribbon already flies out. In the finale ({@link AltarSpin#FINALE}) the last
+ * tail is pulled in, then the cube shatters into {@link #SHARDS} small threads that burst out, orbit the item faster and faster while the
+ * vortex (author, 2026-11-24, from a reference picture) forms round it, and merge into the item. Glyphs are vanilla's {@code sga_*}
+ * particle sprites drawn camera-facing; the sheen, the threads and the vortex are camera-facing strips in vanilla's additive lightning
+ * render type.
  */
 public final class AltarRibbons {
     private static final float[] GLYPH = {1.0F, 1.0F, 0.97F}, SHEEN = {1.0F, 0.98F, 0.93F}, GOLD = {1.0F, 0.88F, 0.6F}, CORE = {1.0F, 0.99F, 0.96F};
     private static final float RIBBON_WIDTH = 0.24F, GLYPH_SIZE = 0.085F, FLOW = 0.09F; // blocks per tick along a ribbon
     private static final int LANES = 3;
-    /** Where the threads from the wheel end (author, 2026-11-24): the flyer's spindle, the middle of its socket (AltarRenderer, y 12 to 20 px). */
-    private static final Vec3 SPINDLE = new Vec3(0.5, 1.0, 0.5);
-    /** How far from the hub the ribbons meet the wheel: its ring of frame blocks, 3 out (WheelLayout.RADIUS), nearer side. */
-    private static final double RIM = 2.8;
-    /** Ticks for a ribbon's head to reach the target and for the threads to reach the item; the tail's ticks are the altar's (it times the glyph burst). */
-    private static final float RIBBON_OUT = 40, THREAD_OUT = 12, RIBBON_IN = AltarBlockEntity.TRAIL_TICKS, THREAD_IN = AltarBlockEntity.THREAD_TICKS;
+    /** The cube in the flyer's socket (AltarRenderer, y 12 to 20 px) and the floating item, relative to the altar's corner. */
+    private static final Vec3 CUBE = new Vec3(0.5, 1.0, 0.5), ITEM = new Vec3(0.5, 1.625, 0.5);
+    /** Ticks for a ribbon's head to reach the sphere, and for a charged enchant's tail to be pulled in (the altar's, it times the finale). */
+    private static final float RIBBON_OUT = 40, RIBBON_IN = AltarBlockEntity.TRAIL_TICKS;
+    /** How many threads the cube shatters into, and the parts of the finale after the pull: burst out, orbit, merge (fractions). */
+    private static final int SHARDS = 24, SHARD_TAIL = 10;
+    private static final float BURST = 0.15F, MERGE = 0.7F;
 
     private AltarRibbons() {}
 
-    /**
-     * Draws the ribbons, threads and coil; {@code pose} is at the altar block's corner. No pause between enchants (author, 2026-11-24):
-     * a ribbon stays joined to its shelf until its enchant is fixed, and its tail is drawn into the wheel early in the next phase while
-     * the next ribbon flies out. The threads and the vortex stay on between enchants and drain and fade only in the cool-down.
-     */
+    /** Draws the ribbons while charging and the shatter, vortex and merge in the finale; {@code pose} is at the altar block's corner. */
     public static void draw(AltarBlockEntity altar, float partialTick, PoseStack pose, MultiBufferSource buffer) {
         int phase = altar.phase();
-        if ((phase != AltarSpin.CHARGE && phase != AltarSpin.COOLDOWN) || altar.getLevel() == null) return;
+        if ((phase != AltarSpin.CHARGE && phase != AltarSpin.FINALE) || altar.getLevel() == null) return;
         boolean charging = phase == AltarSpin.CHARGE;
         float t = altar.getLevel().getGameTime() + partialTick;
         float into = altar.phaseTime(partialTick);
@@ -63,18 +58,7 @@ public final class AltarRibbons {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vec3 cam = camera.getPosition().subtract(Vec3.atLowerCornerOf(origin));
         Vector3f left = camera.getLeftVector(), up = camera.getUpVector();
-        Vec3 item = new Vec3(0.5, 1.625, 0.5);
-        Vec3 hub = hub(altar);
-        Vec3 target = hub != null ? hub : item.add(0, 0.7, 0);
-        List<Vec3> trailSources = altar.trailSources();
-        boolean trail = !trailSources.isEmpty();
-        // the cool-down can be shorter than the trail: squeeze the trail into it so the last drain is not cut off
-        float threadSpan = hub != null ? THREAD_IN : 0, squeeze = charging ? 1 : Math.min(1, altar.phaseLength() / (RIBBON_IN + threadSpan));
-        float ribbonIn = RIBBON_IN * squeeze, threadIn = threadSpan * squeeze, arrive = RIBBON_OUT + (hub != null ? THREAD_OUT : 0);
-        // threads: growing to the item for the first enchant, held on between enchants, drained into the item in the cool-down
-        float threadHead = !trail && charging ? ramp(into, RIBBON_OUT, THREAD_OUT) : trail || charging ? 1 : 0;
-        float threadTail = charging ? 0 : ramp(into, ribbonIn, Math.max(threadIn, 1));
-        float shown = charging ? (trail ? 1 : ramp(into, arrive, 8)) : trail ? 1 - ramp(into, ribbonIn + threadIn - 8, 8) : 0; // the vortex
+        Vec3 target = sphereCentre(altar);
 
         // particle atlas is owned by ParticleEngine, not ModelManager, so getTextureAtlas() throws for it
         Function<ResourceLocation, TextureAtlasSprite> atlas = ((TextureAtlas) Minecraft.getInstance().getTextureManager().getTexture(TextureAtlas.LOCATION_PARTICLES))::getSprite;
@@ -87,38 +71,93 @@ public final class AltarRibbons {
         if (charging) {
             float head = 1 - sq(1 - ramp(into, 0, RIBBON_OUT)); // the head flies out of the shelf
             List<Vec3> sources = altar.feedSources();
-            for (int r = 0; r < sources.size(); r++) ribbon(altar, sources.get(r), hub, target, t, r + seed, 0, head, ribbons, glyphs, last, atlas, left, up);
+            for (int r = 0; r < sources.size(); r++) ribbon(altar, sources.get(r), target, t, r + seed, 0, head, ribbons, glyphs, last, atlas, left, up);
         }
-        if (trail && into < ribbonIn) {
-            float tail = sq(ramp(into, 0, ribbonIn)); // the last enchant's tail, drawn into the wheel
-            for (int r = 0; r < trailSources.size(); r++) ribbon(altar, trailSources.get(r), hub, target, t, r + seed - 5, tail, 1, ribbons, glyphs, last, atlas, left, up);
+        List<Vec3> trailSources = altar.trailSources();
+        if (!trailSources.isEmpty() && into < RIBBON_IN) {
+            float tail = sq(ramp(into, 0, RIBBON_IN)); // the last enchant's tail, pulled into the sphere
+            for (int r = 0; r < trailSources.size(); r++) ribbon(altar, trailSources.get(r), target, t, r + seed - 5, tail, 1, ribbons, glyphs, last, atlas, left, up);
         }
-        Vec3[][] threads = hub != null && threadHead > threadTail ? threads(hub.add(0, 0.4, 0), SPINDLE, t) : new Vec3[0][];
-        for (Vec3[] thread : threads) flowGlyphs(glyphs, last, atlas, thread, t, 0.8F, threadTail, threadHead, GLYPH_SIZE * 0.6F, left, up, 11);
-        Vec3[][] coil = shown > 0 ? coil(item, altar.angle(partialTick)) : new Vec3[0][];
-        for (int k = 0; k < coil.length; k += 2) flowGlyphs(glyphs, last, atlas, coil[k], t, shown * 0.7F, 0, 1, GLYPH_SIZE * 0.5F, left, up, 23 + k);
+        Finale finale = !charging && into >= RIBBON_IN
+                ? finale(Mth.clamp((into - RIBBON_IN) / Math.max(1, altar.phaseLength() - RIBBON_IN), 0, 1), altar.angle(partialTick) * Mth.DEG_TO_RAD) : null;
+        if (finale != null) finaleGlyphs(finale, t, glyphs, last, atlas, left, up);
 
+        // every glyph is written before this: getting another buffer from the source ends the glyphs' buffer (crashed, 2026-12-06)
         VertexConsumer glow = buffer.getBuffer(RenderType.lightning());
         for (Vec3[] ribbon : ribbons) strip(glow, last, ribbon, cam, RIBBON_WIDTH * 1.3F, SHEEN, 0.16F);
-        for (Vec3[] thread : threads) {
-            Vec3[] part = slice(thread, threadTail, threadHead);
-            strip(glow, last, part, cam, 0.12F, GOLD, 0.22F);
-            strip(glow, last, part, cam, 0.035F, CORE, 0.8F);
+        if (finale != null) finaleStrips(finale, glow, last, cam);
+    }
+
+    /** The linked sphere's centre relative to the altar's corner; above the item when no sphere is linked. */
+    private static Vec3 sphereCentre(AltarBlockEntity altar) {
+        BlockPos sphere = altar.sphere();
+        return sphere == null ? ITEM.add(0, 0.7, 0) : Vec3.atCenterOf(sphere.subtract(altar.getBlockPos()));
+    }
+
+    /** One ribbon from the book at {@code source} (world position) into {@code target}; its glyphs now, its sheen into {@code out}. */
+    private static void ribbon(AltarBlockEntity altar, Vec3 source, Vec3 target, float t, int index, float tail, float head, List<Vec3[]> out,
+            VertexConsumer glyphs, PoseStack.Pose pose, Function<ResourceLocation, TextureAtlasSprite> atlas, Vector3f left, Vector3f up) {
+        Vec3 from = source.subtract(Vec3.atLowerCornerOf(altar.getBlockPos()));
+        out.add(slice(ribbonCentre(from, target, t, index), tail, head));
+        ribbonGlyphs(glyphs, pose, atlas, from, target, t, index, tail, head, left, up);
+    }
+
+    /** The finale's shapes this frame: each thread's polyline (oldest point first), the vortex strands, and how visible each is. */
+    private record Finale(Vec3[][] shards, float fade, Vec3[][] coil, float shown) {}
+
+    /**
+     * The finale at {@code u} (0 to 1 from the cube's shatter to the merge): the threads burst out of the cube, orbit the item faster and
+     * faster and draw in, then merge into it; the vortex rises while they orbit and fades as they merge.
+     */
+    private static Finale finale(float u, float spin) {
+        Vec3[][] shards = new Vec3[SHARDS][SHARD_TAIL];
+        for (int k = 0; k < SHARDS; k++) {
+            for (int j = 0; j < SHARD_TAIL; j++) shards[k][j] = shard(k, Math.max(0, u - (SHARD_TAIL - 1 - j) * 0.012F), spin); // head last
         }
-        for (int k = 0; k < coil.length; k++) {
+        float shown = ramp(u, BURST, 0.2F) * (1 - ramp(u, MERGE + 0.05F, 0.2F));
+        return new Finale(shards, 1 - ramp(u, 0.92F, 0.08F), shown > 0 ? coil(ITEM, spin * Mth.RAD_TO_DEG) : new Vec3[0][], shown);
+    }
+
+    /** A glyph at each thread's head and glyphs flowing along the vortex. */
+    private static void finaleGlyphs(Finale f, float t, VertexConsumer glyphs, PoseStack.Pose pose, Function<ResourceLocation, TextureAtlasSprite> atlas,
+            Vector3f left, Vector3f up) {
+        for (int k = 0; k < f.shards().length; k++) glyph(glyphs, pose, atlas, f.shards()[k][SHARD_TAIL - 1], GLYPH_SIZE * 0.55F, f.fade(), left, up, k * 7 + 3);
+        for (int k = 0; k < f.coil().length; k += 2) flowGlyphs(glyphs, pose, atlas, f.coil()[k], t, f.shown() * 0.7F, 0, 1, GLYPH_SIZE * 0.5F, left, up, 23 + k);
+    }
+
+    /** The threads and the vortex as glowing strips. */
+    private static void finaleStrips(Finale f, VertexConsumer glow, PoseStack.Pose pose, Vec3 cam) {
+        for (Vec3[] line : f.shards()) {
+            strip(glow, pose, line, cam, 0.06F, GOLD, 0.35F * f.fade());
+            strip(glow, pose, line, cam, 0.02F, CORE, 0.9F * f.fade());
+        }
+        for (int k = 0; k < f.coil().length; k++) {
             boolean core = k >= VORTEX_STRANDS;
-            strip(glow, last, coil[k], cam, core ? 0.07F : 0.05F, GOLD, (core ? 0.25F : 0.15F) * shown);
-            strip(glow, last, coil[k], cam, core ? 0.025F : 0.018F, CORE, (core ? 0.8F : 0.55F) * shown);
+            strip(glow, pose, f.coil()[k], cam, core ? 0.07F : 0.05F, GOLD, (core ? 0.25F : 0.15F) * f.shown());
+            strip(glow, pose, f.coil()[k], cam, core ? 0.025F : 0.018F, CORE, (core ? 0.8F : 0.55F) * f.shown());
         }
     }
 
-    /** One ribbon from the book at {@code source} (world position) to the wheel's ring, or to {@code target} without a wheel; its glyphs now, its sheen into {@code out}. */
-    private static void ribbon(AltarBlockEntity altar, Vec3 source, Vec3 hub, Vec3 target, float t, int index, float tail, float head, List<Vec3[]> out,
-            VertexConsumer glyphs, PoseStack.Pose pose, Function<ResourceLocation, TextureAtlasSprite> atlas, Vector3f left, Vector3f up) {
-        Vec3 from = source.subtract(Vec3.atLowerCornerOf(altar.getBlockPos()));
-        Vec3 to = hub != null ? rim(altar, hub, from) : target;
-        out.add(slice(ribbonCentre(from, to, t, index), tail, head));
-        ribbonGlyphs(glyphs, pose, atlas, from, to, t, index, tail, head, left, up);
+    /** Where thread {@code k} of the shattered cube is at {@code u}: out from the cube, round the item, into the item. */
+    private static Vec3 shard(int k, float u, float spin) {
+        float reach = 0.7F + 0.4F * frac(k * 0.618F), height = 0.7F * (frac(k * 0.382F) - 0.5F);
+        float r;
+        if (u < BURST) r = reach * 1.15F * (1 - cube(1 - u / BURST)); // bursts out, past its orbit
+        else if (u < MERGE) r = reach * (1.15F - 0.45F * (u - BURST) / (MERGE - BURST)); // orbits, drawing in
+        else r = reach * 0.7F * (1 - smooth((u - MERGE) / (1 - MERGE))); // merges into the item
+        float a = spin + k * Mth.TWO_PI / SHARDS + frac(k * 0.271F) + Mth.TWO_PI * (u + 4 * u * u); // faster and faster
+        float rise = smooth(Math.min(1, u / BURST)); // from the cube up to the item's height
+        double y = Mth.lerp(rise, CUBE.y, ITEM.y + height * r / reach);
+        return new Vec3(ITEM.x + Mth.cos(a) * r, y, ITEM.z + Mth.sin(a) * r);
+    }
+
+    private static float cube(float x) {
+        return x * x * x;
+    }
+
+    private static float smooth(float x) {
+        x = Mth.clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
     }
 
     /** 0 before {@code start}, rising to 1 over {@code span} ticks. */
@@ -147,24 +186,6 @@ public final class AltarRibbons {
     /** Fades a glyph at {@code s} near the ends of the visible part [{@code tail}, {@code head}] and of the whole line. */
     private static float window(float s, float tail, float head) {
         return Mth.clamp(Math.min(s - tail, head - s) / 0.05F, 0, 1) * endFade(s);
-    }
-
-    /** The wheel's hub, raised with the spin, relative to the altar's corner; null without a formed wheel. */
-    private static Vec3 hub(AltarBlockEntity altar) {
-        BlockPos wheel = altar.wheel();
-        if (wheel == null || altar.getLevel() == null) return null;
-        BlockState core = altar.getLevel().getBlockState(wheel);
-        if (!(core.getBlock() instanceof WheelCoreBlock) || !core.getValue(WheelCoreBlock.FORMED)) return null;
-        return Vec3.atLowerCornerOf(wheel.subtract(altar.getBlockPos())).add(0.5, 0.5 + (-0.5F + altar.speed(0)), 0.5);
-    }
-
-    /** The point of the wheel's ring nearest {@code from} (author, 2026-11-24: ribbons meet the wheel's edge, not its hub). */
-    private static Vec3 rim(AltarBlockEntity altar, Vec3 hub, Vec3 from) {
-        Direction facing = altar.getLevel().getBlockState(altar.wheel()).getValue(WheelCoreBlock.FACING);
-        Vec3 d = from.subtract(hub);
-        // the ring's plane is at right angles to the core's facing: drop the part of d along it
-        d = facing.getAxis() == Direction.Axis.X ? new Vec3(0, d.y, d.z) : new Vec3(d.x, d.y, 0);
-        return hub.add(d.lengthSqr() < 1e-6 ? new Vec3(0, RIM, 0) : d.normalize().scale(RIM));
     }
 
     /** A point on the ribbon's arc at {@code s} (0 at the book, 1 at the target), swaying slowly. */
@@ -226,24 +247,6 @@ public final class AltarRibbons {
             if (s < tail || s > head) continue;
             glyph(consumer, pose, atlas, at(line, s), size, window(s, tail, head) * shown, left, up, i * 5 + salt);
         }
-    }
-
-    /** Three strands twisted round the straight line from the wheel's hub to above the item, turning as they flow. */
-    private static Vec3[][] threads(Vec3 from, Vec3 to, float t) {
-        Vec3 axis = to.subtract(from).normalize();
-        Vec3 n = axis.cross(new Vec3(0, 1, 0));
-        n = n.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : n.normalize();
-        Vec3 b = n.cross(axis);
-        Vec3[][] strands = new Vec3[3][33];
-        for (int k = 0; k < 3; k++) {
-            for (int i = 0; i < 33; i++) {
-                float s = i / 32F, r = 0.04F + 0.05F * Mth.sin(s * Mth.PI);
-                float a = s * Mth.TWO_PI * 4 - t * 0.35F + k * Mth.TWO_PI / 3;
-                Vec3 base = from.lerp(to, s);
-                strands[k][i] = base.add(n.scale(Mth.cos(a) * r)).add(b.scale(Mth.sin(a) * r));
-            }
-        }
-        return strands;
     }
 
     private static final int VORTEX_STRANDS = 10, CORE_STRANDS = 3;

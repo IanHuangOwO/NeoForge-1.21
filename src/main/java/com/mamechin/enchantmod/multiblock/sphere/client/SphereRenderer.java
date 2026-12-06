@@ -5,12 +5,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mamechin.enchantmod.EnchantMod;
+import com.mamechin.enchantmod.client.GlowFade;
 import com.mamechin.enchantmod.blocks.altar.AltarBlockEntity;
 import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlock;
-import com.mamechin.enchantmod.multiblock.sphere.SpherePartBlock;
 import com.mamechin.enchantmod.multiblock.client.GhostBlocks;
 import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlockEntity;
-import com.mamechin.enchantmod.multiblock.sphere.SphereLayout;
+import com.mamechin.enchantmod.multiblock.sphere.SphereTiers;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -43,7 +43,8 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Quaternionf;
 
 /**
- * Draws a formed sphere from its core (Fable's open-cage pack, 2026-12-05, numbers from its README), or the build guide of an unformed one.
+ * Draws a formed sphere from its core (Fable's open-cage pack, 2026-12-05, numbers from its README; tier 2 has its own art since
+ * 2026-12-06, {@link Tier2Art}), or the build guide of an unformed one.
  * Always moving, on the core's animation clock (faster while the linked altar spins): the cage turns about the vertical once a
  * minute, the 32 gears on it ({@code assets/enchantmod/sphere/gears.json}) tick one tooth a second like clockwork, and the seven outer
  * layers ({@code assets/enchantmod/sphere/layers.json}, Fable's pack of 2026-12-05 that replaced the three rings) each turn about their own axis. The glow layers are drawn at full brightness while the altar enchants. Drawn with the block
@@ -62,11 +63,13 @@ public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity
             TREE_SWAY_Z = 1, TREE_SWAY_Z_PERIOD = 9;
     /** The cage is empty to 2.27 blocks from the centre and the world tree reaches 2.79 with its bob, so it is drawn smaller (Fable's README). */
     private static final float TREE_SCALE = 0.8F;
+    /** How far Fable's sphere art reaches from the core centre, in blocks: it is drawn for an 11 x 11 x 11 sphere. */
+    private static final float ART_RADIUS = 5.5F;
 
     /** Every model this renderer draws, for registering as additional models. */
     public static final List<ModelResourceLocation> MODELS = Stream.concat(
             Stream.of(Stream.of("sphere_shell"), Stream.of(LAYERS), Stream.of(GEARS)).flatMap(s -> s).flatMap(name -> Stream.of(part(name), part(name + "_glow"))),
-            Stream.of(TREE_STAGES).flatMap(name -> Stream.of(tree(name), tree(name + "_glow")))).toList();
+            Stream.concat(Stream.of(TREE_STAGES).flatMap(name -> Stream.of(tree(name), tree(name + "_glow"))), Tier2Art.MODELS.stream())).toList();
 
     /**
      * Block cutout like the wheel's (lit by the light level only), but without back-face culling so the far ribs show through the
@@ -83,6 +86,9 @@ public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity
 
     private final List<Gear> gears = loadGears();
     private final List<Layer> layers = loadLayers();
+    /** Tier 2's own art (author, 2026-12-06); tiers 0 and 1 draw the earlier sphere art scaled. */
+    private final Tier2Art tier2 = new Tier2Art();
+    private final GlowFade fade = new GlowFade();
 
     public SphereRenderer(BlockEntityRendererProvider.Context context) {}
 
@@ -139,35 +145,53 @@ public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity
         if (!core.getBlockState().getValue(SphereCoreBlock.FORMED)) {
             if (core.guide()) {
                 List<GhostBlocks.Cell> cells = new ArrayList<>();
-                for (boolean ring : new boolean[] {false, true}) {
-                    for (BlockPos pos : SphereCoreBlock.parts(core.getBlockPos(), ring)) cells.add(new GhostBlocks.Cell(pos, SpherePartBlock.original(ring)));
+                for (var kind : SphereTiers.PART_KINDS) {
+                    SphereTiers.parts(core.getBlockPos(), core.tier(), kind).forEach((pos, block) -> cells.add(new GhostBlocks.Cell(pos, block)));
                 }
+                SphereTiers.stand(core.getBlockPos(), core.tier()).forEach((pos, block) -> cells.add(new GhostBlocks.Cell(pos, block)));
                 GhostBlocks.draw(level, core.getBlockPos(), cells, pose, buffer);
             }
             return;
         }
         AltarBlockEntity altar = core.linkedAltar();
-        boolean glow = altar != null && altar.busy();
+        float strength = core.glow(partialTick); // the glow fades in and out with the spin (author, 2026-12-06)
+        GlowFade glow = strength > 0.01F ? fade : null;
         float t = core.seconds(partialTick);
+        int reach = SphereTiers.reach(core.tier());
         // the core sits inside the ball, so take the brighter of its cell and the cell just above the top ring
-        int inside = LevelRenderer.getLightColor(level, core.getBlockPos()), above = LevelRenderer.getLightColor(level, core.getBlockPos().above(SphereLayout.RING_RADIUS + 1));
+        int inside = LevelRenderer.getLightColor(level, core.getBlockPos()), above = LevelRenderer.getLightColor(level, core.getBlockPos().above(reach + 1));
         int light = LightTexture.pack(Math.max(LightTexture.block(inside), LightTexture.block(above)), Math.max(LightTexture.sky(inside), LightTexture.sky(above)));
         VertexConsumer consumer = buffer.getBuffer(CUTOUT_NO_CULL);
+        float snap = Math.min(1, (t - Mth.floor(t)) * 4);
+        float gearAngle = (Mth.floor(t) + snap * snap * (3 - 2 * snap)) * GEAR_TOOTH; // one tooth a second, eased
+
+        if (core.tier() == 2 && tier2.loaded()) {
+            tier2.render(pose, consumer, t, light, glow);
+            drawTree(core, pose, consumer, t, light, glow, tier2.treeScale());
+            fade.flush(buffer, strength);
+            return;
+        }
+
+        // Fable's art fills an 11-block sphere (5.5 from the centre); each tier draws it scaled to its rings (author, 2026-12-06: scaled
+        // for now, own art per tier later), and everything below, the tree too, is inside this scale
+        float scale = (reach + 0.5F) / ART_RADIUS;
+        pose.pushPose();
+        pose.translate(0.5, 0.5, 0.5);
+        pose.scale(scale, scale, scale);
+        pose.translate(-0.5, -0.5, -0.5);
 
         // the shell turns, and the gears ride on it
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(t * SHELL_DEGREES_PER_SECOND));
         pose.translate(-0.5, -0.5, -0.5);
-        draw(pose, consumer, SHELL, light, glow ? SHELL_GLOW : null);
-        float snap = Math.min(1, (t - Mth.floor(t)) * 4);
-        float gearAngle = (Mth.floor(t) + snap * snap * (3 - 2 * snap)) * GEAR_TOOTH; // one tooth a second, eased
+        draw(pose, consumer, SHELL, light, SHELL_GLOW, glow);
         for (Gear g : gears) {
             pose.pushPose();
             pose.translate(g.x(), g.y(), g.z());
             pose.mulPose(g.rotation());
             pose.mulPose(Axis.YP.rotation(g.phase() + g.ratio() * gearAngle));
-            draw(pose, consumer, g.model(), light, glow ? g.glow() : null);
+            draw(pose, consumer, g.model(), light, g.glow(), glow);
             pose.popPose();
         }
         pose.popPose();
@@ -178,38 +202,43 @@ public class SphereRenderer implements BlockEntityRenderer<SphereCoreBlockEntity
             pose.translate(0.5, 0.5, 0.5);
             pose.mulPose(new Quaternionf().rotateAxis(l.degreesPerSecond() * t * Mth.DEG_TO_RAD, l.ax(), l.ay(), l.az()));
             pose.translate(-0.5, -0.5, -0.5);
-            draw(pose, consumer, l.model(), light, glow ? l.glow() : null);
+            draw(pose, consumer, l.model(), light, l.glow(), glow);
             pose.popPose();
         }
 
-        // the Yggdrasil floats in the centre: it turns, bobs and sways about the core's centre (Fable's README numbers)
+        drawTree(core, pose, consumer, t, light, glow, TREE_SCALE);
+        pose.popPose(); // the tier's scale
+        fade.flush(buffer, strength);
+    }
+
+    /** The Yggdrasil floats in the centre: it turns, bobs and sways about the core's centre (Fable's README numbers), drawn at {@code scale}. */
+    private static void drawTree(SphereCoreBlockEntity core, PoseStack pose, VertexConsumer consumer, float t, int light, GlowFade glow, float scale) {
         ItemStack tree = core.tree().getStackInSlot(0);
         if (!tree.isEmpty()) {
             String stage = TREE_STAGES[Mth.clamp(YggdrasilItem.stageIndex(tree), 0, TREE_STAGES.length - 1)];
             pose.pushPose();
             pose.translate(0.5, 0.5, 0.5);
-            pose.scale(TREE_SCALE, TREE_SCALE, TREE_SCALE);
+            pose.scale(scale, scale, scale);
             pose.translate(0, TREE_BOB * Mth.sin(t * Mth.TWO_PI / TREE_BOB_PERIOD), 0);
             pose.mulPose(Axis.YP.rotationDegrees(t * TREE_DEGREES_PER_SECOND));
             pose.mulPose(Axis.XP.rotationDegrees(TREE_SWAY_X * Mth.sin(t * Mth.TWO_PI / TREE_SWAY_X_PERIOD)));
             pose.mulPose(Axis.ZP.rotationDegrees(TREE_SWAY_Z * Mth.sin(t * Mth.TWO_PI / TREE_SWAY_Z_PERIOD)));
             pose.translate(-0.5, -0.5, -0.5);
-            draw(pose, consumer, tree(stage), light, glow ? tree(stage + "_glow") : null);
+            draw(pose, consumer, tree(stage), light, tree(stage + "_glow"), glow);
             pose.popPose();
         }
     }
 
-    /** Draws a model, and its glow layer at full brightness when {@code glow} is given. */
-    private static void draw(PoseStack pose, VertexConsumer consumer, ModelResourceLocation location, int light, ModelResourceLocation glow) {
-        var renderer = Minecraft.getInstance().getBlockRenderer().getModelRenderer();
-        var models = Minecraft.getInstance().getModelManager();
-        renderer.renderModel(pose.last(), consumer, null, models.getModel(location), 1, 1, 1, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.cutout());
-        if (glow != null) renderer.renderModel(pose.last(), consumer, null, models.getModel(glow), 1, 1, 1, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.cutout());
+    /** Draws a model, and hands its glow layer to {@code glow} (drawn fading at the end) when there is one. */
+    static void draw(PoseStack pose, VertexConsumer consumer, ModelResourceLocation location, int light, ModelResourceLocation glowModel, GlowFade glow) {
+        Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(pose.last(), consumer, null, Minecraft.getInstance().getModelManager().getModel(location),
+                1, 1, 1, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, RenderType.cutout());
+        if (glow != null && glowModel != null) glow.add(pose, glowModel);
     }
 
-    /** Fable's models stay inside -5..+6 blocks round the core's corner in every pose. */
+    /** The whole structure, the guide included; one block more, since tier 2's sphere and crystals reach a little past its cells. */
     @Override
     public AABB getRenderBoundingBox(SphereCoreBlockEntity core) {
-        return new AABB(core.getBlockPos()).inflate(SphereLayout.RING_RADIUS);
+        return SphereTiers.bounds(core.getBlockPos(), core.tier()).inflate(1);
     }
 }

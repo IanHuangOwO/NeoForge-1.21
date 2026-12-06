@@ -8,8 +8,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelReader;
 
 /**
- * Creative-tab quill (author, 2026-12-05): works as any quill, never wears out, and shift and right click on an unformed spinning wheel
- * or sphere core builds the rest of the structure ({@link GuidedCoreBlockEntity#use}).
+ * Creative-tab quill (author, 2026-12-05): works as any quill, never wears out, and shift and right click on an unformed sphere core
+ * builds the rest of the structure ({@link GuidedCoreBlockEntity#use}).
  */
 public class CreativeQuill extends EnchantQuill {
     public CreativeQuill(Properties properties) {

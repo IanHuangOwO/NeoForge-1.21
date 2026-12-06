@@ -24,10 +24,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * The altar (tier 0): a pillar with a four-arm flyer on top whose bobbin is the enchant cube; the item floats above. Right click with
- * an enchant cube or any item to put it on (one of each), with an empty hand to take the cube, then the item, back off, with shift
- * and a quill to find the tier and link the bookshelves, and with a quill to start the enchanting. Nothing goes on or off while it runs. With a formed spinning
- * wheel core in its tier 0 area it is tier 1, with a formed glass sphere core in its tier 1 area too tier 2 (larger bookshelf scan, and the wheel shows the cube and spins).
+ * The altar: a pillar with a four-arm flyer on top whose bobbin is the enchant cube; the item floats above. Right click with an enchant
+ * cube or any item to put it on (one of each), with an empty hand to take the cube, then the item, back off, with shift and a quill to
+ * link the nearest formed Armillary sphere (its tier and bookshelves become the altar's; author, 2026-12-06), and with a quill to start
+ * the enchanting. Nothing goes on or off while it runs.
  */
 public class AltarBlock extends Block implements EntityBlock {
     public static final MapCodec<AltarBlock> CODEC = simpleCodec(AltarBlock::new);

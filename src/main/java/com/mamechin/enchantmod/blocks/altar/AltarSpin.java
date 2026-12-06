@@ -2,13 +2,17 @@ package com.mamechin.enchantmod.blocks.altar;
 
 /**
  * Phases and timing of an enchanting at the altar (pure; author, 2026-11-23: one enchant at a time, each as long as its power takes to
- * flow). {@link #WARMUP}: the altar (and the wheel) spin up, {@code ramp_up_ticks}. {@link #CHARGE}: one enchant at a time, its rolled
+ * flow). {@link #WARMUP}: the altar spins up, {@code ramp_up_ticks}. {@link #CHARGE}: one enchant at a time, its rolled
  * level times the cost per level of power, drawn from the books it needs, each book taking {@code drain_ticks_per_book}
- * (author, 2026-11-24: 5 s a book), {@code max_charge_ticks} in all at most (author, 2026-12-04: 60 s); the enchant is fixed onto the item when its power is in, then the next one charges. {@link #COOLDOWN}: the spin slows down,
- * {@code ramp_down_ticks}.
+ * (author, 2026-11-24: 5 s a book), {@code max_charge_ticks} in all at most (author, 2026-12-04: 60 s); its power flows into the sphere,
+ * then the next one charges. {@link #FINALE} (author, 2026-12-06): the last ribbon is pulled into the sphere ({@code AltarBlockEntity.TRAIL_TICKS}),
+ * then the cube shatters into threads that orbit the item as a vortex and merge into it, {@code finale_ticks}; the enchants are fixed
+ * onto the item at its end. {@link #COOLDOWN}: the spin slows down, {@code ramp_down_ticks}.
  */
 public final class AltarSpin {
-    public static final int IDLE = 0, WARMUP = 1, CHARGE = 2, COOLDOWN = 3;
+    public static final int IDLE = 0, WARMUP = 1, CHARGE = 2, COOLDOWN = 3, FINALE = 4;
+    /** Waiting for its sphere while another altar enchants with it (author, 2026-12-06); does not spin. */
+    public static final int QUEUED = 5;
 
     private AltarSpin() {}
 
@@ -22,7 +26,7 @@ public final class AltarSpin {
         float f = length <= 0 ? 1 : Math.max(0, Math.min(1, ticks / length));
         return switch (phase) {
             case WARMUP -> f;
-            case CHARGE -> 1;
+            case CHARGE, FINALE -> 1;
             case COOLDOWN -> 1 - f;
             default -> 0;
         };

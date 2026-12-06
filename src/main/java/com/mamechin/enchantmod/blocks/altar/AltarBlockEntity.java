@@ -2,16 +2,15 @@ package com.mamechin.enchantmod.blocks.altar;
 
 import com.mamechin.enchantmod.registry.ModTags;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import com.mamechin.enchantmod.registry.ModBlockEntities;
 import com.mamechin.enchantmod.items.books.Books;
-import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlock;
-import com.mamechin.enchantmod.multiblock.wheel.WheelCoreBlock;
-import com.mamechin.enchantmod.multiblock.GuidedCoreBlockEntity;
+import com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity;
+import com.mamechin.enchantmod.multiblock.AreaScan;
+import com.mamechin.enchantmod.multiblock.sphere.SphereCoreBlockEntity;
 import com.mamechin.enchantmod.balance.Balance;
 import com.mamechin.enchantmod.registry.ModParticles;
 import com.mamechin.enchantmod.items.cube.EnchantCube;
@@ -46,20 +45,18 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 
 /**
- * The altar holds the item to enchant and an enchant cube. Shift and a quill scans: the altar links the nearest formed spinning wheel
- * (core in its tier 0 area) and glass sphere (core in its tier 1 area), takes its tier (2 with both, 1 with the wheel, else 0) and links
- * the chiseled bookshelves in the tier's cylinder ({@link AltarPower}). A quill starts an enchanting ({@link AltarSpin}; author,
+ * The altar holds the item to enchant and an enchant cube. Shift and a quill scans: the altar links the nearest formed Armillary sphere
+ * core in its {@code sphere_search} area and enchants with that sphere's tier and the bookshelves the sphere linked (author,
+ * 2026-12-06: the sphere is the altar's frame; the spinning wheel is gone). A quill starts an enchanting ({@link AltarSpin}; author,
  * 2026-11-23): the linked shelves must hold enough power for every fitting enchant at its highest level; books are picked, up to
- * {@code books_per_shelf} a shelf; the altar and wheel spin up; then one enchant at a time is rolled and charged, its power flowing
+ * {@code books_per_shelf} a shelf; the altar and the sphere spin up; then one enchant at a time is rolled and charged, its power flowing
  * from the books at the tier's rate (a book gives only what is needed, keeps the rest as {@code spent_power}, and turns plain once
  * empty) and fixed onto the item when it is in; finally the spin slows down. The client draws the flow ({@code client/AltarRibbons}).
  */
@@ -87,14 +84,10 @@ public class AltarBlockEntity extends BlockEntity {
     /** The phase of the enchanting ({@link AltarSpin}), ticks into it and its length. Synced; the client counts ticks on its own between syncs. */
     private int phase = AltarSpin.IDLE, phaseTicks, phaseLength;
     private UUID starter;
-    /** Client only: how far the flyer or wheel has turned, in degrees. */
+    /** Client only: how far the flyer has turned, in degrees. */
     private float angle;
-    /** The tier found by the last scan, -1 before the first. Synced. */
-    private int tier = -1;
-    /** The formed wheel and sphere cores linked by the last scan, or null. Synced. */
-    private BlockPos wheel, sphere;
-    /** The chiseled bookshelves linked by the last scan. */
-    private List<BlockPos> shelves = List.of();
+    /** The sphere core linked by the last scan, or null. Synced. */
+    private BlockPos sphere;
     /** Enchant power in the linked shelves, refreshed by the server once a second. Synced. */
     private int power;
     /** The books picked to pay for the enchanting in progress, in the order they are drawn from. Synced (the client draws ribbons from them). */
@@ -105,13 +98,17 @@ public class AltarBlockEntity extends BlockEntity {
     private String current = "";
     private int currentLevel;
     private final List<Feed> feeds = new ArrayList<>();
-    /** The feeds of the enchant fixed last: its ribbons' tails are still being drawn into the wheel early in the next phase (synced). */
+    /** The feeds of the enchant fixed last: its ribbons' tails are still being drawn in early in the next phase (synced). */
     private final List<Feed> trail = new ArrayList<>();
     /** Client: ticks until the glyph burst of the enchant just fixed, once its power has visibly reached the item; -1 for none. */
     private int burstIn = -1;
     /** Enchants fixed so far (id and level), and rolls that gave nothing. */
     private final List<String> fixed = new ArrayList<>();
     private int failed;
+    /** Why the enchanting stopped early (a lang key), said at the end of the finale instead of the result; empty when it ran through. */
+    private String stopReason = "";
+    /** Started from the sphere's queue: see {@link #chained()}. Synced. */
+    private boolean chained;
 
     /** A picked book: its shelf and slot. */
     public record Book(BlockPos shelf, int slot) {}
@@ -155,6 +152,15 @@ public class AltarBlockEntity extends BlockEntity {
         return AltarSpin.speed(phase, phaseTicks + partialTick, phaseLength);
     }
 
+    /**
+     * How strongly the altar's glow shows, 0 to 1 (author, 2026-12-06): with the spin, but a queued altar lights up without spinning
+     * (fading in over the warm-up's length) and stays lit through its own warm-up once its turn comes.
+     */
+    public float glow(float partialTick) {
+        if (phase == AltarSpin.QUEUED) return phaseLength <= 0 ? 1 : Math.min(1, (phaseTicks + partialTick) / phaseLength);
+        return chained && phase == AltarSpin.WARMUP ? 1 : speed(partialTick);
+    }
+
     /** Where the books feeding the enchant charging now are: the front of each book's slot. Client side, for the ribbons. */
     public List<Vec3> feedSources() {
         return sources(feeds);
@@ -193,13 +199,10 @@ public class AltarBlockEntity extends BlockEntity {
 
     private static final float MAX_DEGREES_PER_TICK = 24;
 
+    /** The linked sphere's tier, or -1 without a formed linked sphere. */
     public int tier() {
-        return tier;
-    }
-
-    /** The wheel core linked by the last scan, or null. */
-    public BlockPos wheel() {
-        return wheel;
+        SphereCoreBlockEntity s = linkedSphere();
+        return s == null ? -1 : s.tier();
     }
 
     /** The sphere core linked by the last scan, or null. */
@@ -207,68 +210,44 @@ public class AltarBlockEntity extends BlockEntity {
         return sphere;
     }
 
-    /** The chiseled bookshelves linked by the last scan. */
+    /** The linked sphere while it stands formed, else null. */
+    public SphereCoreBlockEntity linkedSphere() {
+        return sphere != null && level != null && level.getBlockEntity(sphere) instanceof SphereCoreBlockEntity s && s.formed() ? s : null;
+    }
+
+    /** The chiseled bookshelves the linked sphere linked; none without one. */
     public List<BlockPos> shelves() {
-        return shelves;
+        SphereCoreBlockEntity s = linkedSphere();
+        return s == null ? List.of() : s.shelves();
     }
 
     public int power() {
         return power;
     }
 
-    /** Finds the tier and links the chiseled bookshelves in its cylinder. Server side only. */
+    /**
+     * Links the nearest formed sphere core in the {@code sphere_search} area (author, 2026-12-06: the altar finds the sphere, placed freely
+     * round it) and tells the sphere, which then follows this altar's enchanting. Server side only.
+     */
     public void scan(Player player) {
         if (busy()) {
             player.displayClientMessage(Component.translatable("message.enchantmod.altar.busy"), true);
             return;
         }
-        wheel = nearestFormed(WheelCoreBlock.class, WheelCoreBlock.FORMED, 0);
-        sphere = nearestFormed(SphereCoreBlock.class, SphereCoreBlock.FORMED, 1);
-        tier = wheel == null ? 0 : sphere == null ? 1 : 2;
-        for (BlockPos core : new BlockPos[] {wheel, sphere}) {
-            if (core != null && level.getBlockEntity(core) instanceof GuidedCoreBlockEntity guided) guided.setAltar(worldPosition);
+        sphere = null;
+        for (BlockEntity be : AreaScan.blockEntitiesIn(level, worldPosition, Balance.current().altar().sphereSearch())) {
+            if (be instanceof SphereCoreBlockEntity s && s.formed() && (sphere == null || be.getBlockPos().distSqr(worldPosition) < sphere.distSqr(worldPosition))) sphere = be.getBlockPos();
         }
-        shelves = blockEntitiesIn(tier).stream().filter(be -> be instanceof ChiseledBookShelfBlockEntity).map(BlockEntity::getBlockPos).toList();
+        SphereCoreBlockEntity linked = linkedSphere();
+        if (linked != null) linked.claim(worldPosition); // follows this altar unless another one enchants with it now
         power = currentPower();
         sync();
-        player.displayClientMessage(Component.translatable("message.enchantmod.altar.scanned", tier, shelves.size(), power), true);
-    }
-
-    /** The nearest formed core of that block in the area of {@code tier} (author, 2026-11-22: placed freely round the altar), or null. */
-    private BlockPos nearestFormed(Class<? extends Block> type, BooleanProperty formed, int tier) {
-        BlockPos best = null;
-        for (BlockEntity be : blockEntitiesIn(tier)) {
-            BlockPos pos = be.getBlockPos();
-            BlockState state = be.getBlockState();
-            if (type.isInstance(state.getBlock()) && state.getValue(formed) && (best == null || pos.distSqr(worldPosition) < best.distSqr(worldPosition))) best = pos;
-        }
-        return best;
-    }
-
-    /**
-     * The block entities in the area of {@code tier}, read from the block entity lists of the loaded chunks it touches (shelves and
-     * cores all have one), so even the radius 32 area costs a few dozen chunk lookups instead of a hundred thousand cells. Chunks that
-     * are not loaded are skipped, never loaded.
-     */
-    private List<BlockEntity> blockEntitiesIn(int tier) {
-        Balance.Area area = Balance.current().altar().area(tier);
-        int r = area.radius(), x = worldPosition.getX(), y = worldPosition.getY(), z = worldPosition.getZ();
-        List<BlockEntity> out = new ArrayList<>();
-        for (int cx = (x - r) >> 4; cx <= (x + r) >> 4; cx++) {
-            for (int cz = (z - r) >> 4; cz <= (z + r) >> 4; cz++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
-                if (chunk == null) continue;
-                for (BlockEntity be : chunk.getBlockEntities().values()) {
-                    BlockPos pos = be.getBlockPos();
-                    if (!be.isRemoved() && AltarPower.inArea(area, pos.getX() - x, pos.getY() - y, pos.getZ() - z)) out.add(be);
-                }
-            }
-        }
-        return out;
+        player.displayClientMessage(linked == null ? Component.translatable("message.enchantmod.altar.no_sphere")
+                : Component.translatable("message.enchantmod.altar.scanned", linked.tier(), shelves().size(), CreativeShelfBlockEntity.display(power)), true);
     }
 
     /** A book's enchant power less what an altar has already drawn from it. */
-    private static int remainingPower(ItemStack stack) {
+    public static int remainingPower(ItemStack stack) {
         return Math.max(0, bookPower(stack) - stack.getOrDefault(ModDataComponents.SPENT_POWER.get(), 0));
     }
 
@@ -286,12 +265,25 @@ public class AltarBlockEntity extends BlockEntity {
     }
 
     private int currentPower() {
-        int sum = 0;
+        return shelfPower(level, shelves());
+    }
+
+    /** Enchant power left in the books on {@code shelves}; {@link CreativeShelfBlockEntity#INFINITE} when a creative bookshelf is among them. */
+    public static int shelfPower(Level level, List<BlockPos> shelves) {
+        long sum = 0;
         for (BlockPos pos : shelves) {
-            if (!(level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity shelf)) continue;
+            if (!level.isLoaded(pos)) continue;
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof CreativeShelfBlockEntity) return CreativeShelfBlockEntity.INFINITE;
+            if (!(be instanceof ChiseledBookShelfBlockEntity shelf)) continue;
             for (int slot = 0; slot < shelf.getContainerSize(); slot++) sum += remainingPower(shelf.getItem(slot));
         }
-        return sum;
+        return (int) Math.min(sum, CreativeShelfBlockEntity.INFINITE - 1);
+    }
+
+    /** What a picked book has left to give: endless on a creative bookshelf. */
+    private int remaining(Book b) {
+        return level.getBlockEntity(b.shelf()) instanceof CreativeShelfBlockEntity ? CreativeShelfBlockEntity.INFINITE : remainingPower(bookAt(b));
     }
 
     /** The cube's enchants the item can take now (it supports them and they do not clash with what it has), with their holders. */
@@ -309,33 +301,80 @@ public class AltarBlockEntity extends BlockEntity {
     /**
      * Starts the enchanting when the linked shelves hold enough power for every fitting enchant at the highest level it can roll
      * (author, 2026-11-23: checked up front). Random enchanted books are picked, up to {@code books_per_shelf} from each shelf, the shelves
-     * in a random order. Server side only.
+     * in a random order. When another altar is enchanting with the same sphere (author, 2026-12-06), this one queues behind it instead and
+     * starts when its turn comes ({@link SphereCoreBlockEntity#serverTick}); a quill on a queued altar leaves the queue. Server side only.
      */
     public void start(Player player) {
-        if (busy()) {
-            player.displayClientMessage(Component.translatable("message.enchantmod.altar.busy"), true);
+        SphereCoreBlockEntity s = linkedSphere();
+        if (phase == AltarSpin.QUEUED) {
+            if (s != null) s.leaveQueue(worldPosition);
+            enter(AltarSpin.IDLE, 0);
+            tell(player, Component.translatable("message.enchantmod.altar.queue_left"));
             return;
         }
+        if (busy()) {
+            tell(player, Component.translatable("message.enchantmod.altar.busy"));
+            return;
+        }
+        if (!ready(player)) return;
+        if (!s.claim(worldPosition)) {
+            int ahead = s.enqueue(worldPosition);
+            starter = player.getUUID();
+            chained = false;
+            enter(AltarSpin.QUEUED, Balance.current().altar().rampUp()); // the length only times its glow fading in
+            tell(player, Component.translatable("message.enchantmod.altar.queued", ahead));
+            return;
+        }
+        begin(player.getUUID(), player, false);
+    }
+
+    /** Has an item, a cube and a linked sphere; says what is missing otherwise. */
+    private boolean ready(Player player) {
         ItemStack target = inventory.getStackInSlot(ITEM), cube = inventory.getStackInSlot(CUBE);
         if (target.isEmpty() || cube.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.enchantmod.altar.need_both"), true);
-            return;
+            tell(player, Component.translatable("message.enchantmod.altar.need_both"));
+            return false;
         }
-        if (tier < 0) {
-            player.displayClientMessage(Component.translatable("message.enchantmod.altar.not_scanned"), true);
-            return;
+        if (tier() < 0) {
+            tell(player, Component.translatable("message.enchantmod.altar.not_scanned"));
+            return false;
         }
+        return true;
+    }
+
+    /**
+     * This queued altar's turn at the sphere: it starts as if its quill had been used now (the power is checked now, after the altars
+     * before it drew theirs). False when it cannot start; then it is idle again and its starter, if online, is told why.
+     */
+    public boolean beginFromQueue() {
+        if (phase != AltarSpin.QUEUED) return false;
+        Player player = player();
+        phase = AltarSpin.IDLE;
+        if (ready(player) && begin(starter, player, true)) return true;
+        enter(AltarSpin.IDLE, 0);
+        return false;
+    }
+
+    /** Picks the books and spins up; {@code chained} when it took over a sphere that was already spinning for the altar before it. */
+    private boolean begin(java.util.UUID who, Player player, boolean chained) {
+        ItemStack target = inventory.getStackInSlot(ITEM), cube = inventory.getStackInSlot(CUBE);
         var fits = fitting(target, cube.getOrDefault(ModDataComponents.CUBE_CONTENTS.get(), CubeContents.EMPTY));
         if (fits.isEmpty()) {
-            player.displayClientMessage(Component.translatable("message.enchantmod.altar.nothing"), true);
-            return;
+            tell(player, Component.translatable("message.enchantmod.altar.nothing"));
+            return false;
         }
         int cost = fits.stream().mapToInt(e -> Balance.current().altar().cost(e.getKey().enchantment(), e.getKey().chances().stream().mapToInt(CubeContents.Chance::level).max().orElse(0))).sum();
-        List<BlockPos> order = new ArrayList<>(shelves);
+        List<BlockPos> order = new ArrayList<>(shelves());
         Util.shuffle(order, level.random);
         List<Book> picked = new ArrayList<>();
-        int available = 0;
+        long available = 0;
         for (BlockPos pos : order) {
+            if (level.getBlockEntity(pos) instanceof CreativeShelfBlockEntity) {
+                // a creative bookshelf gives as many endless books as a shelf may give, one per slot for the ribbons
+                for (int slot = 0; slot < Math.min(6, Balance.current().altar().booksPerShelf()); slot++) picked.add(new Book(pos, slot));
+                available = CreativeShelfBlockEntity.INFINITE;
+                continue;
+            }
             if (!(level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity shelf)) continue;
             List<Integer> slots = new ArrayList<>();
             for (int slot = 0; slot < shelf.getContainerSize(); slot++) if (remainingPower(shelf.getItem(slot)) > 0) slots.add(slot);
@@ -346,8 +385,8 @@ public class AltarBlockEntity extends BlockEntity {
             }
         }
         if (available < cost) {
-            player.displayClientMessage(Component.translatable("message.enchantmod.altar.not_enough", available, cost), true);
-            return;
+            tell(player, Component.translatable("message.enchantmod.altar.not_enough", (int) available, cost));
+            return false;
         }
         books.clear();
         books.addAll(picked);
@@ -358,9 +397,16 @@ public class AltarBlockEntity extends BlockEntity {
         fixed.clear();
         failed = 0;
         current = "";
-        starter = player.getUUID();
+        starter = who;
+        this.chained = chained;
         enter(AltarSpin.WARMUP, Balance.current().altar().rampUp());
-        player.displayClientMessage(Component.translatable("message.enchantmod.altar.started", cost, picked.size()), true);
+        tell(player, Component.translatable("message.enchantmod.altar.started", cost, picked.size()));
+        return true;
+    }
+
+    /** True when this altar took over a spinning sphere from the queue: the sphere then stays at full speed through this altar's warm-up. */
+    public boolean chained() {
+        return chained;
     }
 
     private void enter(int newPhase, int length) {
@@ -379,7 +425,21 @@ public class AltarBlockEntity extends BlockEntity {
             }
         }
         if (!busy()) return;
+        if (phase == AltarSpin.QUEUED) {
+            // the sphere starts it; it only leaves on its own when the sphere is gone or no longer has it in line
+            SphereCoreBlockEntity s = linkedSphere();
+            if (level.getGameTime() % 20 == 0 && (s == null || !s.queued(worldPosition))) {
+                enter(AltarSpin.IDLE, 0);
+                tell(player(), Component.translatable("message.enchantmod.altar.queue_lost"));
+            }
+            return;
+        }
         phaseTicks++;
+        // the last ribbon is in the sphere: the cube shatters (the client draws its threads), so it leaves the altar now
+        if (phase == AltarSpin.FINALE && phaseTicks == TRAIL_TICKS) {
+            inventory.setStackInSlot(CUBE, ItemStack.EMPTY);
+            level.playSound(null, worldPosition, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1.0F, 0.8F);
+        }
         if (phaseTicks < phaseLength) {
             setChanged();
             return;
@@ -389,6 +449,7 @@ public class AltarBlockEntity extends BlockEntity {
             case AltarSpin.CHARGE -> {
                 if (fixCurrent()) nextEnchant();
             }
+            case AltarSpin.FINALE -> finish();
             default -> {
                 phase = AltarSpin.IDLE;
                 feeds.clear();
@@ -405,7 +466,7 @@ public class AltarBlockEntity extends BlockEntity {
     /**
      * Rolls the next enchant in the queue and starts charging it: its cost at the rolled level ({@link Balance.Altar#cost}), drawn from the picked
      * books in order, each giving only what is still needed ({@link AltarPower#allot}). An enchant that rolls nothing, or that clashes
-     * with one fixed just now, is skipped. When the queue is empty the enchanting ends.
+     * with one charged just now, is skipped. When the queue is empty the enchanting ends.
      */
     private void nextEnchant() {
         ItemStack target = inventory.getStackInSlot(ITEM), cube = inventory.getStackInSlot(CUBE);
@@ -414,7 +475,7 @@ public class AltarBlockEntity extends BlockEntity {
             String id = queue.remove(0);
             Holder<Enchantment> holder = enchantment(id);
             CubeContents.Entry entry = contents.entries().stream().filter(e -> e.enchantment().equals(id)).findFirst().orElse(null);
-            if (holder == null || entry == null || target.isEmpty() || !EnchantmentHelper.isEnchantmentCompatible(EnchantmentHelper.getEnchantmentsForCrafting(target).keySet(), holder)) continue;
+            if (holder == null || entry == null || target.isEmpty() || !EnchantmentHelper.isEnchantmentCompatible(haveAndCharged(target), holder)) continue;
             int rolled = entry.roll(level.random.nextDouble());
             if (rolled <= 0) {
                 failed++;
@@ -422,10 +483,10 @@ public class AltarBlockEntity extends BlockEntity {
             }
             int cost = Balance.current().altar().cost(id, rolled);
             int[] remaining = new int[books.size()];
-            for (int i = 0; i < books.size(); i++) remaining[i] = remainingPower(bookAt(books.get(i)));
+            for (int i = 0; i < books.size(); i++) remaining[i] = remaining(books.get(i));
             int[] taken = AltarPower.allot(remaining, cost);
             if (taken == null) {
-                stop(Component.translatable("message.enchantmod.altar.lost_book"));
+                stop("message.enchantmod.altar.lost_book");
                 return;
             }
             feeds.clear();
@@ -438,28 +499,57 @@ public class AltarBlockEntity extends BlockEntity {
         stop(null);
     }
 
-    /** The charged enchant's power is in: the books give their share and it is fixed onto the item. False when a book went missing. */
+    /** The item's enchantments and those charged so far, which are only fixed onto it at the end of the finale. */
+    private java.util.Set<Holder<Enchantment>> haveAndCharged(ItemStack target) {
+        java.util.Set<Holder<Enchantment>> have = new java.util.HashSet<>(EnchantmentHelper.getEnchantmentsForCrafting(target).keySet());
+        for (String f : fixed) {
+            Holder<Enchantment> h = enchantment(f.split("\\|")[0]);
+            if (h != null) have.add(h);
+        }
+        return have;
+    }
+
+    /**
+     * The charged enchant's power is in the sphere: the books give their share and the enchant waits for the finale (author, 2026-12-06:
+     * it was fixed onto the item at once). False when a book went missing.
+     */
     private boolean fixCurrent() {
         trail.clear();
         for (Feed f : feeds) {
-            if (remainingPower(bookAt(books.get(f.book()))) < f.amount()) {
-                stop(Component.translatable("message.enchantmod.altar.lost_book"));
+            if (remaining(books.get(f.book())) < f.amount()) {
+                stop("message.enchantmod.altar.lost_book");
                 return false;
             }
         }
         for (Feed f : feeds) spend(books.get(f.book()), f.amount());
         trail.addAll(feeds);
         feeds.clear();
-        Holder<Enchantment> holder = enchantment(current);
-        ItemStack target = inventory.getStackInSlot(ITEM);
-        if (holder != null && !target.isEmpty()) {
-            EnchantmentHelper.updateEnchantments(target, enchants -> enchants.upgrade(holder, currentLevel));
-            inventory.setStackInSlot(ITEM, target); // updateEnchantments changed the stack in place; this resyncs the client
+        if (enchantment(current) != null) {
             fixed.add(current + "|" + currentLevel);
             level.playSound(null, worldPosition, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-            level.blockEvent(worldPosition, getBlockState().getBlock(), FIXED_EVENT, 0);
         }
         return true;
+    }
+
+    /** End of the finale: the threads have merged into the item, so every charged enchant is fixed onto it, then the spin slows down. */
+    private void finish() {
+        ItemStack target = inventory.getStackInSlot(ITEM);
+        List<Component> names = new ArrayList<>();
+        for (String f : fixed) {
+            String[] parts = f.split("\\|");
+            Holder<Enchantment> holder = enchantment(parts[0]);
+            if (holder == null || target.isEmpty()) continue;
+            int lvl = Integer.parseInt(parts[1]);
+            EnchantmentHelper.updateEnchantments(target, enchants -> enchants.upgrade(holder, lvl));
+            names.add(Enchantment.getFullname(holder, lvl));
+        }
+        if (!target.isEmpty()) inventory.setStackInSlot(ITEM, target); // updateEnchantments changed the stack in place; this resyncs the client
+        level.playSound(null, worldPosition, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8F, 1.2F);
+        level.blockEvent(worldPosition, getBlockState().getBlock(), FIXED_EVENT, 0);
+        tell(player(), !stopReason.isEmpty() ? Component.translatable(stopReason)
+                : Component.translatable("message.enchantmod.altar.done", ComponentUtils.formatList(names, Component.literal(", "))));
+        stopReason = "";
+        enter(AltarSpin.COOLDOWN, Balance.current().altar().rampDown());
     }
 
     /** Draws {@code amount} power from a book: it remembers what was spent, and turns into a plain book of its tier once empty. */
@@ -485,39 +575,39 @@ public class AltarBlockEntity extends BlockEntity {
     }
 
     /**
-     * Ends the enchanting and slows down. The enchants fixed so far stay; the cube is used up unless nothing was rolled at all
-     * (author, 2026-11-23: also when a book went missing part way, then {@code reason} is said instead of the result).
+     * Ends the charging. With enchants charged, the finale follows: the last ribbon is pulled into the sphere, the cube shatters and its
+     * threads merge into the item, which then gets the enchants ({@link #finish}); a book that went missing part way ({@code reason}, a
+     * lang key; author, 2026-11-23) keeps the enchants charged so far. With none charged the spin slows down at once: the cube is used
+     * up unless nothing was rolled at all.
      */
-    private void stop(Component reason) {
+    private void stop(String reason) {
         queue.clear();
         feeds.clear();
-        Player player = player();
-        List<Component> names = new ArrayList<>();
-        for (String f : fixed) {
-            String[] parts = f.split("\\|");
-            Holder<Enchantment> holder = enchantment(parts[0]);
-            if (holder != null) names.add(Enchantment.getFullname(holder, Integer.parseInt(parts[1])));
+        if (!fixed.isEmpty()) {
+            stopReason = reason == null ? "" : reason;
+            enter(AltarSpin.FINALE, TRAIL_TICKS + Balance.current().altar().finaleTicks());
+            return;
         }
-        if (fixed.isEmpty() && failed == 0 && reason == null) tell(player, Component.translatable("message.enchantmod.altar.nothing"));
+        Player player = player();
+        if (failed == 0 && reason == null) tell(player, Component.translatable("message.enchantmod.altar.nothing"));
         else {
             inventory.setStackInSlot(CUBE, ItemStack.EMPTY);
-            if (fixed.isEmpty()) level.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
-            tell(player, reason != null ? reason : names.isEmpty() ? Component.translatable("message.enchantmod.altar.failed")
-                    : Component.translatable("message.enchantmod.altar.done", ComponentUtils.formatList(names, Component.literal(", "))));
+            level.playSound(null, worldPosition, SoundEvents.GRINDSTONE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+            tell(player, Component.translatable(reason != null ? reason : "message.enchantmod.altar.failed"));
         }
         enter(AltarSpin.COOLDOWN, Balance.current().altar().rampDown());
     }
 
-    /** Ticks after an enchant is fixed until its power visibly reaches the item: the ribbon's tail into the wheel, then the threads. */
-    public static final int TRAIL_TICKS = 40, THREAD_TICKS = 12;
+    /** Ticks for a charged enchant's ribbon tail to be pulled into the sphere; the finale starts with the last one. */
+    public static final int TRAIL_TICKS = 40;
 
-    /** Block event: an enchant was just fixed; the client bursts enchant glyphs into the item once the power has arrived. */
+    /** Block event: the threads merged into the item and the enchants are fixed; the client bursts enchant glyphs out of the item. */
     private static final int FIXED_EVENT = 1;
 
     @Override
     public boolean triggerEvent(int id, int param) {
         if (id != FIXED_EVENT) return super.triggerEvent(id, param);
-        if (level != null && level.isClientSide) burstIn = TRAIL_TICKS + (wheel != null ? THREAD_TICKS : 0);
+        if (level != null && level.isClientSide) burstIn = 0;
         return true;
     }
 
@@ -535,8 +625,6 @@ public class AltarBlockEntity extends BlockEntity {
     }
 
     public void clientTick() {
-        // the cool-down squeezes the last drain into its length, so the last burst must not come after it
-        if (phase == AltarSpin.COOLDOWN && burstIn > 0) burstIn = Math.min(burstIn, Math.max(0, phaseLength - phaseTicks - 1));
         if (burstIn >= 0 && burstIn-- == 0) burst();
         if (!busy()) return;
         angle = (angle + speed(0) * MAX_DEGREES_PER_TICK) % 360;
@@ -566,11 +654,8 @@ public class AltarBlockEntity extends BlockEntity {
         tag.putInt("phase_ticks", phaseTicks);
         tag.putInt("phase_length", phaseLength);
         if (starter != null) tag.putUUID("starter", starter);
-        tag.putInt("tier", tier);
         tag.putInt("power", power);
-        if (wheel != null) tag.putLong("wheel", wheel.asLong());
         if (sphere != null) tag.putLong("sphere", sphere.asLong());
-        tag.putLongArray("shelves", shelves.stream().mapToLong(BlockPos::asLong).toArray());
         ListTag picked = new ListTag();
         for (Book b : books) {
             CompoundTag t = new CompoundTag();
@@ -604,6 +689,8 @@ public class AltarBlockEntity extends BlockEntity {
         tag.putString("current", current);
         tag.putInt("current_level", currentLevel);
         tag.putInt("failed", failed);
+        tag.putString("stop_reason", stopReason);
+        tag.putBoolean("chained", chained);
     }
 
     @Override
@@ -614,11 +701,8 @@ public class AltarBlockEntity extends BlockEntity {
         phaseTicks = tag.getInt("phase_ticks");
         phaseLength = tag.getInt("phase_length");
         starter = tag.hasUUID("starter") ? tag.getUUID("starter") : null;
-        tier = tag.contains("tier") ? tag.getInt("tier") : -1;
         power = tag.getInt("power");
-        wheel = tag.contains("wheel") ? BlockPos.of(tag.getLong("wheel")) : null;
         sphere = tag.contains("sphere") ? BlockPos.of(tag.getLong("sphere")) : null;
-        shelves = Arrays.stream(tag.getLongArray("shelves")).mapToObj(BlockPos::of).toList();
         books.clear();
         for (Tag t : tag.getList("books", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
@@ -641,6 +725,8 @@ public class AltarBlockEntity extends BlockEntity {
         current = tag.getString("current");
         currentLevel = tag.getInt("current_level");
         failed = tag.getInt("failed");
+        stopReason = tag.getString("stop_reason");
+        chained = tag.getBoolean("chained");
     }
 
     @Override

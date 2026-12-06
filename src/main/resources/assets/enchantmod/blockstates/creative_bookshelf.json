@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "enchantmod:block/creative_bookshelf"
+    },
+    "facing=east": {
+      "model": "enchantmod:block/creative_bookshelf",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "enchantmod:block/creative_bookshelf",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "enchantmod:block/creative_bookshelf",
+      "y": 270
+    }
+  }
+}

@@ -3,8 +3,8 @@
     "enchantmod:small_cauldron",
     "enchantmod:altar",
     "enchantmod:printing_press",
-    "enchantmod:wheel_core",
-    "enchantmod:wheel_pillar",
-    "enchantmod:sphere_core"
+    "enchantmod:sphere_core_tier0",
+    "enchantmod:sphere_core_tier1",
+    "enchantmod:sphere_core_tier2"
   ]
 }
