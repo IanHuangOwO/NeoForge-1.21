@@ -1,18 +1,16 @@
 package com.mamechin.enchantmod.registry;
 
+import java.util.List;
+
 import com.mamechin.enchantmod.items.template.EnchantTemplate;
 import com.mamechin.enchantmod.items.handbook.ResearchHandbook;
 import com.mamechin.enchantmod.EnchantMod;
-import com.mamechin.enchantmod.items.cube.CubeTier0;
-import com.mamechin.enchantmod.items.cube.CubeTier1;
-import com.mamechin.enchantmod.items.cube.CubeTier2;
-import com.mamechin.enchantmod.items.inkwell.InkwellTier1;
-import com.mamechin.enchantmod.items.inkwell.InkwellTier0;
-import com.mamechin.enchantmod.items.inkwell.InkwellTier2;
+import com.mamechin.enchantmod.balance.InkwellBalance;
+import com.mamechin.enchantmod.balance.QuillBalance;
+import com.mamechin.enchantmod.items.cube.EnchantCube;
+import com.mamechin.enchantmod.items.inkwell.EnchantInkwell;
 import com.mamechin.enchantmod.items.quill.CreativeQuill;
-import com.mamechin.enchantmod.items.quill.QuillTier0;
-import com.mamechin.enchantmod.items.quill.QuillTier1;
-import com.mamechin.enchantmod.items.quill.QuillTier2;
+import com.mamechin.enchantmod.items.quill.EnchantQuill;
 
 import com.mamechin.enchantmod.items.books.TierBook;
 
@@ -27,17 +25,24 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(EnchantMod.MODID);
 
-    // Add a tier = new class in item/quill or item/ink + one line here + texture/model/lang/recipe + a tag entry
-    public static final DeferredItem<QuillTier0> QUILL_TIER0 = ITEMS.registerItem("quill_tier0", QuillTier0::new);
-    public static final DeferredItem<InkwellTier0> INKWELL_TIER0 = ITEMS.registerItem("inkwell_tier0", InkwellTier0::new);
-    public static final DeferredItem<QuillTier1> QUILL_TIER1 = ITEMS.registerItem("quill_tier1", QuillTier1::new);
-    public static final DeferredItem<InkwellTier1> INKWELL_TIER1 = ITEMS.registerItem("inkwell_tier1", InkwellTier1::new);
-    public static final DeferredItem<QuillTier2> QUILL_TIER2 = ITEMS.registerItem("quill_tier2", QuillTier2::new);
+    // A tier is an instance with its numbers (as vanilla's tools take a Tier); cubes.json, quills.json and inkwells.json can override
+    // the numbers by item id. Add a tier = one line here + texture/model/lang/recipe + a tag entry.
+    public static final DeferredItem<EnchantQuill> QUILL_TIER0 = ITEMS.registerItem("quill_tier0",
+            p -> new EnchantQuill(p.durability(128), new QuillBalance(1, List.of(60, 30, 9, 1))));
+    public static final DeferredItem<EnchantInkwell> INKWELL_TIER0 = ITEMS.registerItem("inkwell_tier0",
+            p -> new EnchantInkwell(p.durability(64), ModFluids.INK_TIER0.source(), new InkwellBalance(100)));
+    public static final DeferredItem<EnchantQuill> QUILL_TIER1 = ITEMS.registerItem("quill_tier1",
+            p -> new EnchantQuill(p.durability(256), new QuillBalance(3, List.of(40, 35, 20, 5))));
+    public static final DeferredItem<EnchantInkwell> INKWELL_TIER1 = ITEMS.registerItem("inkwell_tier1",
+            p -> new EnchantInkwell(p.durability(128), ModFluids.INK_TIER1.source(), new InkwellBalance(75)));
+    public static final DeferredItem<EnchantQuill> QUILL_TIER2 = ITEMS.registerItem("quill_tier2",
+            p -> new EnchantQuill(p.durability(512), new QuillBalance(5, List.of(20, 35, 30, 15))));
     public static final DeferredItem<CreativeQuill> QUILL_CREATIVE = ITEMS.registerItem("quill_creative", CreativeQuill::new, new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC));
-    public static final DeferredItem<InkwellTier2> INKWELL_TIER2 = ITEMS.registerItem("inkwell_tier2", InkwellTier2::new);
-    public static final DeferredItem<CubeTier0> ENCHANT_CUBE_TIER0 = ITEMS.registerItem("enchant_cube_tier0", CubeTier0::new);
-    public static final DeferredItem<CubeTier1> ENCHANT_CUBE_TIER1 = ITEMS.registerItem("enchant_cube_tier1", CubeTier1::new);
-    public static final DeferredItem<CubeTier2> ENCHANT_CUBE_TIER2 = ITEMS.registerItem("enchant_cube_tier2", CubeTier2::new);
+    public static final DeferredItem<EnchantInkwell> INKWELL_TIER2 = ITEMS.registerItem("inkwell_tier2",
+            p -> new EnchantInkwell(p.durability(256), ModFluids.INK_TIER2.source(), new InkwellBalance(50)));
+    public static final DeferredItem<EnchantCube> ENCHANT_CUBE_TIER0 = ITEMS.registerItem("enchant_cube_tier0", p -> new EnchantCube(p, 1, 5));
+    public static final DeferredItem<EnchantCube> ENCHANT_CUBE_TIER1 = ITEMS.registerItem("enchant_cube_tier1", p -> new EnchantCube(p, 3, 10));
+    public static final DeferredItem<EnchantCube> ENCHANT_CUBE_TIER2 = ITEMS.registerItem("enchant_cube_tier2", p -> new EnchantCube(p, 6, 25));
     // smelted from lapis lazuli in a furnace (author, 2026-12-08)
     public static final DeferredItem<Item> LAPIS_DUST = ITEMS.registerSimpleItem("lapis_dust");
     public static final DeferredItem<BlockItem> TEMPLATE_SHELF = ITEMS.registerSimpleBlockItem("template_shelf", ModBlocks.TEMPLATE_SHELF);

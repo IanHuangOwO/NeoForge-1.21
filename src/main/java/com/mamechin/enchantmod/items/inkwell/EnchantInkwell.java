@@ -17,18 +17,18 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 
-/** Base for every inkwell tier. Behavior shared by all inkwells goes here. */
-public abstract class EnchantInkwell extends Item {
+/** An inkwell; each tier is an instance registered in {@code ModItems} with its fluid and numbers. */
+public class EnchantInkwell extends Item {
     private final Supplier<? extends Fluid> inkFluid;
     private final InkwellBalance scribe;
 
-    protected EnchantInkwell(Properties properties, Supplier<? extends Fluid> inkFluid, InkwellBalance scribe) {
+    public EnchantInkwell(Properties properties, Supplier<? extends Fluid> inkFluid, InkwellBalance scribe) {
         super(properties);
         this.inkFluid = inkFluid;
         this.scribe = scribe;
     }
 
-    /** Ink spent per book when the scribing table scribes books, from {@code inkwells.json} by item id, else the tier class's. */
+    /** Ink spent per book when the scribing table scribes books, from {@code inkwells.json} by item id, else the numbers it is registered with. */
     public InkwellBalance scribe() {
         return Balance.current().inkwell(BuiltInRegistries.ITEM.getKey(this).toString(), scribe);
     }

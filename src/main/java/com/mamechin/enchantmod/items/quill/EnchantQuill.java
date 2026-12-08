@@ -19,10 +19,10 @@ import net.minecraft.world.level.LevelReader;
  * Base for every quill tier. Behavior shared by all quills goes here. The quill's book numbers (experience per book and rarity odds)
  * are used by the scribing table; the old rite with a book in the other hand was replaced by it (author, 2026-12-08).
  */
-public abstract class EnchantQuill extends Item {
+public class EnchantQuill extends Item {
     private final QuillBalance scribe;
 
-    protected EnchantQuill(Properties properties, QuillBalance scribe) {
+    public EnchantQuill(Properties properties, QuillBalance scribe) {
         super(properties);
         this.scribe = scribe;
     }
@@ -34,7 +34,7 @@ public abstract class EnchantQuill extends Item {
         return block instanceof PedestalBlock || block instanceof AltarCoreBlock || block instanceof AltarPartBlock;
     }
 
-    /** The book numbers for this stack, from {@code quills.json} by item id, else the tier class's; the one place to read a custom enchant on the quill when there is one. */
+    /** The book numbers for this stack, from {@code quills.json} by item id, else the numbers it is registered with; the one place to read a custom enchant on the quill when there is one. */
     public QuillBalance scribe(ItemStack quill) {
         return Balance.current().quill(BuiltInRegistries.ITEM.getKey(this).toString(), scribe);
     }

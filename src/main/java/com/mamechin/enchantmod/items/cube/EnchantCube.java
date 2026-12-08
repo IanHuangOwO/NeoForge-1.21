@@ -17,12 +17,12 @@ import net.minecraft.world.item.TooltipFlag;
 
 /**
  * Base for every enchant cube tier. A cube holds the enchants pressed into it (CubeContents); its capacity (templates the press may
- * press into it) and level cap come from {@code cubes.json} by item id, else the numbers the tier class passes in.
+ * press into it) and level cap come from {@code cubes.json} by item id, else the numbers it is registered with in {@code ModItems}.
  */
-public abstract class EnchantCube extends Item {
+public class EnchantCube extends Item {
     private final int capacity, maxLevel;
 
-    protected EnchantCube(Properties properties, int capacity, int maxLevel) {
+    public EnchantCube(Properties properties, int capacity, int maxLevel) {
         super(properties.stacksTo(1));
         this.capacity = capacity;
         this.maxLevel = maxLevel;
