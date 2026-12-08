@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
 import com.mamechin.enchantmod.balance.Balance;
 
 import com.mamechin.enchantmod.registry.ModBlockEntities;
@@ -22,7 +23,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -80,7 +80,7 @@ public class PrintingPressBlockEntity extends SyncedBlockEntity implements MenuP
     }
 
     public void dropContents(Level level, BlockPos pos) {
-        for (int i = 0; i < inventory.getSlots(); i++) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), inventory.getStackInSlot(i));
+        BlockEntityHelper.drop(level, pos, inventory);
     }
 
     // server only: ticks left of a pressing in progress, ticks it started with, and who to tell when it is done

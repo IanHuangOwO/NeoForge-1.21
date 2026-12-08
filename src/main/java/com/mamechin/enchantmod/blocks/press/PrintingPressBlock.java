@@ -1,5 +1,6 @@
 package com.mamechin.enchantmod.blocks.press;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
 import com.mamechin.enchantmod.registry.ModBlockEntities;
 import com.mojang.serialization.MapCodec;
 
@@ -82,8 +83,8 @@ public class PrintingPressBlock extends Block implements EntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide || type != ModBlockEntities.PRINTING_PRESS.get()) return null;
-        return (l, p, s, be) -> ((PrintingPressBlockEntity) be).serverTick();
+        if (level.isClientSide) return null;
+        return BlockEntityHelper.ticker(type, ModBlockEntities.PRINTING_PRESS.get(), (l, p, s, be) -> be.serverTick());
     }
 
     /** The server's block event carries the number of strokes to the client block entity, which plays the animation. */

@@ -1,5 +1,6 @@
 package com.mamechin.enchantmod.blocks.press;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
 import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 import com.mamechin.enchantmod.items.template.EnchantTemplate;
 import com.mamechin.enchantmod.registry.ModBlockEntities;
@@ -7,7 +8,6 @@ import com.mamechin.enchantmod.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,7 +47,7 @@ public class TemplateShelfBlockEntity extends SyncedBlockEntity {
     }
 
     public void dropContents(Level level, BlockPos pos) {
-        for (int i = 0; i < SLOTS; i++) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), inventory.getStackInSlot(i));
+        BlockEntityHelper.drop(level, pos, inventory);
     }
 
     @Override

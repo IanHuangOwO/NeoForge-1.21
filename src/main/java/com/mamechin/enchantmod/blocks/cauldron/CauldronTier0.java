@@ -1,5 +1,6 @@
 package com.mamechin.enchantmod.blocks.cauldron;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
 import com.mamechin.enchantmod.registry.ModBlockEntities;
 import com.mamechin.enchantmod.blocks.cauldron.action.CauldronAction;
 import com.mamechin.enchantmod.blocks.cauldron.action.CauldronActions;
@@ -168,15 +169,13 @@ public class CauldronTier0 extends AbstractCauldronBlock implements EntityBlock 
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (type != ModBlockEntities.SMALL_CAULDRON.get()) return null;
         // Only tick while there is something to do; the ticker is re-evaluated whenever the blockstate changes.
         if (level.isClientSide) {
             if (!state.getValue(HEATED) || state.getValue(LEVEL) == 0) return null;
-            return (l, p, s, be) -> CauldronBubbles.tick(l, p, s);
+            return BlockEntityHelper.ticker(type, ModBlockEntities.SMALL_CAULDRON.get(), (l, p, s, be) -> CauldronBubbles.tick(l, p, s));
         }
         if (state.getValue(CONTENT) != CauldronContent.BREWING) return null;
-        return (l, p, s, be) -> ((CauldronBlockEntity) be).serverTick();
+        return BlockEntityHelper.ticker(type, ModBlockEntities.SMALL_CAULDRON.get(), (l, p, s, be) -> be.serverTick());
     }
 }

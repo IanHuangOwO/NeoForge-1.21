@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
 import com.mamechin.enchantmod.balance.Balance;
 import com.mamechin.enchantmod.balance.ScribingBalance;
 
@@ -273,12 +274,8 @@ public class ScribingTableBlockEntity extends SyncedBlockEntity implements MenuP
     }
 
     public void dropContents(Level level, BlockPos pos) {
-        for (int i = 0; i < inventory.getSlots(); i++) {
-            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), inventory.getStackInSlot(i));
-        }
-        for (int i = 0; i < books.getSlots(); i++) {
-            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), books.getStackInSlot(i));
-        }
+        BlockEntityHelper.drop(level, pos, inventory);
+        BlockEntityHelper.drop(level, pos, books);
         if (writing != null) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), writing.result().copy()); // already paid for
         writing = null;
         running = false;

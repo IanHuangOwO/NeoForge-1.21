@@ -2,6 +2,8 @@ package com.mamechin.enchantmod.multiblock.altar;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
+import com.mamechin.enchantmod.registry.ModBlockEntities;
 import com.mamechin.enchantmod.multiblock.Multiblock;
 import com.mamechin.enchantmod.registry.ModBlocks;
 import com.mamechin.enchantmod.registry.ModTags;
@@ -120,15 +122,13 @@ public class AltarCoreBlock extends Block implements EntityBlock {
      */
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (level.isClientSide) return state.getValue(FORMED) ? (l, pos, s, be) -> {
-            if (be instanceof AltarCoreBlockEntity altar) altar.clientTick();
-        } : null;
-        if (state.getValue(FORMED)) return (l, pos, s, be) -> {
-            if (be instanceof AltarCoreBlockEntity altar) altar.serverTick();
-        };
-        return (l, pos, s, be) -> {
+        BlockEntityTicker<AltarCoreBlockEntity> ticker;
+        if (level.isClientSide) ticker = state.getValue(FORMED) ? (l, pos, s, be) -> be.clientTick() : null;
+        else if (state.getValue(FORMED)) ticker = (l, pos, s, be) -> be.serverTick();
+        else ticker = (l, pos, s, be) -> {
             if (l.getGameTime() % 20 == 0) tryForm(l, pos);
         };
+        return ticker == null ? null : BlockEntityHelper.ticker(type, ModBlockEntities.ALTAR_CORE.get(), ticker);
     }
 
     static void tryForm(Level level, BlockPos core) {

@@ -1,12 +1,12 @@
 package com.mamechin.enchantmod.blocks.workbench;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
 import com.mamechin.enchantmod.registry.ModBlockEntities;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -40,9 +40,7 @@ public class WorkbenchBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public void dropContents(Level level, BlockPos pos) {
-        for (int i = 0; i < inventory.getSlots(); i++) {
-            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), inventory.getStackInSlot(i));
-        }
+        BlockEntityHelper.drop(level, pos, inventory);
     }
 
     @Override

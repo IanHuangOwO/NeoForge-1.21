@@ -1,5 +1,7 @@
 package com.mamechin.enchantmod.blocks.scribing;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
+import com.mamechin.enchantmod.registry.ModBlockEntities;
 import com.mojang.serialization.MapCodec;
 
 import net.minecraft.core.BlockPos;
@@ -84,9 +86,7 @@ public class ScribingTableBlock extends Block implements EntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) return null;
-        return (lvl, pos, st, be) -> {
-            if (be instanceof ScribingTableBlockEntity table) table.serverTick();
-        };
+        return BlockEntityHelper.ticker(type, ModBlockEntities.SCRIBING_TABLE.get(), (l, p, s, be) -> be.serverTick());
     }
 
     @Override

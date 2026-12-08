@@ -1,5 +1,6 @@
 package com.mamechin.enchantmod.blocks.pedestal;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
 import com.mamechin.enchantmod.registry.ModTags;
 import com.mamechin.enchantmod.registry.ModBlockEntities;
 import com.mamechin.enchantmod.items.cube.EnchantCube;
@@ -88,8 +89,8 @@ public class PedestalBlock extends Block implements EntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        if (type != ModBlockEntities.PEDESTAL.get()) return null;
-        return level.isClientSide ? (l, p, s, be) -> ((PedestalBlockEntity) be).clientTick() : (l, p, s, be) -> ((PedestalBlockEntity) be).serverTick();
+        return BlockEntityHelper.ticker(type, ModBlockEntities.PEDESTAL.get(),
+                level.isClientSide ? (l, p, s, be) -> be.clientTick() : (l, p, s, be) -> be.serverTick());
     }
 
     @Override

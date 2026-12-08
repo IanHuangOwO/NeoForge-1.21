@@ -1,5 +1,6 @@
 package com.mamechin.enchantmod.blocks.pedestal;
 
+import com.mamechin.enchantmod.blocks.BlockEntityHelper;
 import com.mamechin.enchantmod.registry.ModTags;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +34,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -557,9 +557,7 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
     }
 
     public void dropContents(Level level, BlockPos pos) {
-        for (int i = 0; i < inventory.getSlots(); i++) {
-            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), inventory.getStackInSlot(i));
-        }
+        BlockEntityHelper.drop(level, pos, inventory);
     }
 
     private static void tell(Player player, Component message) {
