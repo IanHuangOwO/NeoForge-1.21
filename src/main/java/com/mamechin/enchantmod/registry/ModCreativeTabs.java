@@ -23,6 +23,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.QUILL_TIER1.get());
                 output.accept(ModItems.QUILL_TIER2.get());
                 output.accept(ModItems.QUILL_CREATIVE.get());
+                output.accept(ModItems.LAPIS_DUST.get());
                 output.accept(ModItems.INKWELL_TIER0.get());
                 output.accept(ModItems.INKWELL_TIER1.get());
                 output.accept(ModItems.INKWELL_TIER2.get());

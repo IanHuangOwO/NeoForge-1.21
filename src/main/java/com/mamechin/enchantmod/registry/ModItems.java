@@ -38,6 +38,8 @@ public final class ModItems {
     public static final DeferredItem<CubeTier0> ENCHANT_CUBE_TIER0 = ITEMS.registerItem("enchant_cube_tier0", CubeTier0::new);
     public static final DeferredItem<CubeTier1> ENCHANT_CUBE_TIER1 = ITEMS.registerItem("enchant_cube_tier1", CubeTier1::new);
     public static final DeferredItem<CubeTier2> ENCHANT_CUBE_TIER2 = ITEMS.registerItem("enchant_cube_tier2", CubeTier2::new);
+    // smelted from lapis lazuli in a furnace (author, 2026-12-08)
+    public static final DeferredItem<Item> LAPIS_DUST = ITEMS.registerSimpleItem("lapis_dust");
     public static final DeferredItem<BlockItem> TEMPLATE_SHELF = ITEMS.registerSimpleBlockItem("template_shelf", ModBlocks.TEMPLATE_SHELF);
     public static final DeferredItem<BlockItem> PRINTING_PRESS = ITEMS.registerSimpleBlockItem("printing_press", ModBlocks.PRINTING_PRESS);
     public static final DeferredItem<Item> ENCHANT_TEMPLATE = ITEMS.registerItem("enchant_template", EnchantTemplate::new, new Item.Properties().stacksTo(1));

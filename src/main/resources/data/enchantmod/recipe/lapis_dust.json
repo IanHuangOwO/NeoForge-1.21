@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": { "item": "minecraft:lapis_lazuli" },
+  "result": { "id": "enchantmod:lapis_dust" },
+  "experience": 0.15,
+  "cookingtime": 200
+}

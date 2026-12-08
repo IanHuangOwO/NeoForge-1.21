@@ -40,6 +40,7 @@ public class EnchantMod {
         ModBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         com.mamechin.enchantmod.items.books.BookEvents.register(modEventBus);
+        com.mamechin.enchantmod.blocks.cauldron.CauldronUpgrade.register();
         com.mamechin.enchantmod.mobs.allay.AllayBinding.register(modEventBus);
         ModDataComponents.COMPONENTS.register(modEventBus);
         ModMenus.MENUS.register(modEventBus);

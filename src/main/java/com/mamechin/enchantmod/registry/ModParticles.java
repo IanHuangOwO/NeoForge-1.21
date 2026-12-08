@@ -17,5 +17,8 @@ public final class ModParticles {
      */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DRAIN_GLYPH = PARTICLE_TYPES.register("drain_glyph", () -> new SimpleParticleType(false));
 
+    /** A grain of lapis dust sprinkled into a cauldron. Spawned with its starting speed as the speed arguments. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LAPIS_SPRINKLE = PARTICLE_TYPES.register("lapis_sprinkle", () -> new SimpleParticleType(false));
+
     private ModParticles() {}
 }
