@@ -38,15 +38,15 @@ public final class PedestalVisuals {
     }
 
     /** The book fronts of {@code list}, or of {@link #MAX_RIBBONS} feeds spread evenly over it when it is longer. */
-    private List<Vec3> sources(List<PedestalBlockEntity.Feed> list) {
+    private List<Vec3> sources(List<PedestalRun.Feed> list) {
         List<Vec3> out = new ArrayList<>();
-        List<PedestalBlockEntity.Book> books = pedestal.pickedBooks();
+        List<PedestalRun.Book> books = pedestal.pickedBooks();
         Level level = pedestal.getLevel();
         int shown = Math.min(list.size(), MAX_RIBBONS);
         for (int i = 0; i < shown; i++) {
-            PedestalBlockEntity.Feed f = list.get(i * list.size() / shown);
+            PedestalRun.Feed f = list.get(i * list.size() / shown);
             if (f.book() < 0 || f.book() >= books.size()) continue;
-            PedestalBlockEntity.Book b = books.get(f.book());
+            PedestalRun.Book b = books.get(f.book());
             out.add(ShelfSlot.front(b.shelf(), level.getBlockState(b.shelf()), b.slot()));
         }
         return out;
