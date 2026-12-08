@@ -1,0 +1,5 @@
+{
+  "enchantmod:inkwell_tier0": { "ml_per_book": 100 },
+  "enchantmod:inkwell_tier1": { "ml_per_book": 75 },
+  "enchantmod:inkwell_tier2": { "ml_per_book": 50 }
+}

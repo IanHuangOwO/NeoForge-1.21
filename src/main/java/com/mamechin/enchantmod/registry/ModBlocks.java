@@ -4,6 +4,7 @@ import com.mamechin.enchantmod.blocks.pedestal.PedestalBlock;
 import com.mamechin.enchantmod.blocks.cauldron.CauldronTier0;
 import com.mamechin.enchantmod.blocks.press.PrintingPressBlock;
 import com.mamechin.enchantmod.blocks.scribing.ScribingTableBlock;
+import com.mamechin.enchantmod.blocks.workbench.WorkbenchBlock;
 import com.mamechin.enchantmod.blocks.press.TemplateShelfBlock;
 import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlock;
 import com.mamechin.enchantmod.multiblock.altar.AltarPartBlock;
@@ -19,8 +20,11 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ModBlocks {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(EnchantMod.MODID);
 
+    public static final DeferredBlock<WorkbenchBlock> WORKBENCH = BLOCKS.registerBlock("workbench",
+            WorkbenchBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.CRAFTING_TABLE).noOcclusion().lightLevel(state -> 5));
+    // scribes books (author, 2026-12-08); the vanilla enchanting table's look and feel for now
     public static final DeferredBlock<ScribingTableBlock> SCRIBING_TABLE = BLOCKS.registerBlock("scribing_table",
-            ScribingTableBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.CRAFTING_TABLE).noOcclusion().lightLevel(state -> 5));
+            ScribingTableBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.ENCHANTING_TABLE));
 
     public static final DeferredBlock<CauldronTier0> SMALL_CAULDRON = BLOCKS.registerBlock("small_cauldron",
             CauldronTier0::new, BlockBehaviour.Properties.ofFullCopy(Blocks.CAULDRON).sound(SoundType.CALCITE));

@@ -1,14 +1,14 @@
 {
   "enchantmod:quill_tier0": {
-    "power": 10,
-    "xp_levels": 3
+    "xp_levels_per_book": 1,
+    "rarity_odds": [60, 30, 9, 1]
   },
   "enchantmod:quill_tier1": {
-    "power": 20,
-    "xp_levels": 6
+    "xp_levels_per_book": 3,
+    "rarity_odds": [40, 35, 20, 5]
   },
   "enchantmod:quill_tier2": {
-    "power": 30,
-    "xp_levels": 10
+    "xp_levels_per_book": 5,
+    "rarity_odds": [20, 35, 30, 15]
   }
 }

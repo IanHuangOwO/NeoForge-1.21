@@ -3,7 +3,10 @@ package com.mamechin.enchantmod.items.inkwell;
 import java.util.List;
 import java.util.function.Supplier;
 
+import com.mamechin.enchantmod.balance.Balance;
+
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -16,10 +19,17 @@ import net.minecraft.world.level.material.Fluid;
 /** Base for every inkwell tier. Behavior shared by all inkwells goes here. */
 public abstract class EnchantInkwell extends Item {
     private final Supplier<? extends Fluid> inkFluid;
+    private final Balance.Inkwell scribe;
 
-    protected EnchantInkwell(Properties properties, Supplier<? extends Fluid> inkFluid) {
+    protected EnchantInkwell(Properties properties, Supplier<? extends Fluid> inkFluid, Balance.Inkwell scribe) {
         super(properties);
         this.inkFluid = inkFluid;
+        this.scribe = scribe;
+    }
+
+    /** Ink spent per book when the scribing table scribes books, from {@code inkwells.json} by item id, else the tier class's. */
+    public Balance.Inkwell scribe() {
+        return Balance.current().inkwell(BuiltInRegistries.ITEM.getKey(this).toString(), scribe);
     }
 
     @Override

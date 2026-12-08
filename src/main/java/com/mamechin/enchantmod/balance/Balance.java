@@ -11,16 +11,16 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * The tunable numbers of the pedestal, the altar tiers, the enchant cubes, the quills, the printing press, the cauldron heat sources and the book level cap, read from data packs (pure). Each lives in
+ * The tunable numbers of the pedestal, the altar tiers, the enchant cubes, the quills, the inkwells, the printing press, the cauldron heat sources and the book level cap, read from data packs (pure). Each lives in
  * {@code data/<namespace>/enchantmod/} at the path in {@link #FILES}; every pack's copy is merged key by key in load order (objects
  * merge, anything else is replaced), so a pack changes single values. This is a trust boundary: a wrong value is dropped with a
  * warning and the default (the shipped number) is used. The server sends the merged files to clients, which parse them the same way.
  */
-public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, Map<String, Quill> quills, Press press, Map<String, Heat> heat, Books books, Yggdrasil yggdrasil) {
+public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, Map<String, Quill> quills, Map<String, Inkwell> inkwells, Press press, Map<String, Heat> heat, Books books, Yggdrasil yggdrasil, Scribing scribing) {
     /** File name to its path under {@code data/<namespace>/enchantmod/}, grouped by feature. */
     public static final Map<String, String> FILES = Map.ofEntries(Map.entry("pedestal", "pedestal/pedestal.json"), Map.entry("cubes", "items/cubes.json"),
-            Map.entry("quills", "items/quills.json"), Map.entry("press", "press/press.json"), Map.entry("heat", "cauldron/heat.json"),
-            Map.entry("books", "items/books.json"), Map.entry("yggdrasil", "items/yggdrasil.json"), Map.entry("altar", "altar/altar.json"),
+            Map.entry("quills", "items/quills.json"), Map.entry("inkwells", "items/inkwells.json"), Map.entry("press", "press/press.json"), Map.entry("heat", "cauldron/heat.json"),
+            Map.entry("books", "items/books.json"), Map.entry("scribing", "scribing/scribing_table.json"), Map.entry("yggdrasil", "items/yggdrasil.json"), Map.entry("altar", "altar/altar.json"),
             Map.entry("altar_tier0", "altar/tier0.json"), Map.entry("altar_tier1", "altar/tier1.json"), Map.entry("altar_tier2", "altar/tier2.json"));
 
     /** How many altar tiers there are, each with its pattern file {@code altar_tier<n>}. */
@@ -75,8 +75,18 @@ public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, M
     /** An enchant cube: how many templates the press presses into it (1 to 6), and the highest level of one enchantment it carries. */
     public record Cube(int capacity, int maxLevel) {}
 
-    /** A quill's book rite: the vanilla enchanting power it rolls with and the experience levels it costs. */
-    public record Quill(int power, int xpLevels) {}
+    /**
+     * What a quill does when the scribing table scribes books (author, 2026-12-08): the experience levels each book costs and the
+     * odds, in any whole numbers, of each rarity (common, uncommon, rare, very rare) a book rolls.
+     */
+    public record Quill(int xpPerBook, List<Integer> rarityOdds) {
+        public Quill {
+            rarityOdds = List.copyOf(rarityOdds);
+        }
+    }
+
+    /** What an inkwell spends when the scribing table scribes books: millilitres of ink per book (author, 2026-12-08). */
+    public record Inkwell(int mlPerBook) {}
 
     /** A block that heats a cauldron standing on it: heat tier, and whether a block with a LIT property must be lit. */
     public record Heat(int tier, boolean requiresLit) {}
@@ -115,6 +125,17 @@ public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, M
     /** Ticks the press takes per template (the stroke animation is played to fit). */
     public record Press(int ticksPerTemplate) {}
 
+    /**
+     * The scribing table's pace for one book (author, 2026-12-08: about 4 s): ticks to fly down onto the table, to open, per rarity
+     * step of the shine (common, then up to the rolled rarity), and to hold the final colour before it drops.
+     */
+    public record Scribing(int flyTicks, int openTicks, int stepTicks, int holdTicks) {
+        /** Ticks one book takes from leaving the air to dropping, for a rarity of 0 (common) to 3 (very rare). */
+        public int bookTicks(int rarity) {
+            return flyTicks + openTicks + (rarity + 1) * stepTicks + holdTicks;
+        }
+    }
+
     public static final Pedestal DEFAULT_PEDESTAL = new Pedestal(60, 40, 80, 100, 1200, new Area(16, -15, 15), 2, 1.19, 6, Map.of(), Map.of(), "");
     public static final Altar DEFAULT_ALTAR = new Altar(List.of(new AltarTier(new Area(8, -13, 13), bundled(0)), new AltarTier(new Area(16, -15, 15), bundled(1)),
             new AltarTier(new Area(32, -17, 17), bundled(2))), -1);
@@ -129,11 +150,12 @@ public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, M
         }
     }
     public static final Press DEFAULT_PRESS = new Press(20);
+    public static final Scribing DEFAULT_SCRIBING = new Scribing(20, 10, 22, 10);
     public static final Books DEFAULT_BOOKS = new Books(true, List.of(2, 4, 16));
     public static final Yggdrasil DEFAULT_YGGDRASIL = new Yggdrasil(24000, List.of(new Stage("seed", 0, 7, 50, 120), new Stage("sprout", 10, 10, 40, 90),
             new Stage("sapling", 50, 15, 30, 60), new Stage("young_tree", 150, 25, 22, 40), new Stage("elder_tree", 400, 40, 15, 25),
             new Stage("yggdrasil", 1000, 60, 10, 2)));
-    public static final Balance DEFAULT = new Balance(DEFAULT_PEDESTAL, DEFAULT_ALTAR, Map.of(), Map.of(), DEFAULT_PRESS, Map.of(), DEFAULT_BOOKS, DEFAULT_YGGDRASIL);
+    public static final Balance DEFAULT = new Balance(DEFAULT_PEDESTAL, DEFAULT_ALTAR, Map.of(), Map.of(), Map.of(), DEFAULT_PRESS, Map.of(), DEFAULT_BOOKS, DEFAULT_YGGDRASIL, DEFAULT_SCRIBING);
 
     private static volatile Balance current = DEFAULT;
 
@@ -152,6 +174,10 @@ public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, M
 
     public Quill quill(String itemId, Quill fallback) {
         return quills.getOrDefault(itemId, fallback);
+    }
+
+    public Inkwell inkwell(String itemId, Inkwell fallback) {
+        return inkwells.getOrDefault(itemId, fallback);
     }
 
     /** Merges the copies of one file, lowest priority first, into one JSON text; a copy that is not a JSON object is skipped. */
@@ -178,9 +204,9 @@ public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, M
     /** Parses the merged files (name to JSON text, names as the keys of {@link #FILES}); a missing file or value keeps its default. */
     public static Balance parse(Map<String, String> files, Consumer<String> warn) {
         return new Balance(pedestal(object(files.get("pedestal"), "pedestal", warn), warn), altar(object(files.get("altar"), "altar", warn), files, warn), cubes(object(files.get("cubes"), "cubes", warn), warn),
-                quills(object(files.get("quills"), "quills", warn), warn), press(object(files.get("press"), "press", warn), warn),
+                quills(object(files.get("quills"), "quills", warn), warn), inkwells(object(files.get("inkwells"), "inkwells", warn), warn), press(object(files.get("press"), "press", warn), warn),
                 heat(object(files.get("heat"), "heat", warn), warn), books(object(files.get("books"), "books", warn), warn),
-                yggdrasil(object(files.get("yggdrasil"), "yggdrasil", warn), warn));
+                yggdrasil(object(files.get("yggdrasil"), "yggdrasil", warn), warn), scribing(object(files.get("scribing"), "scribing", warn), warn));
     }
 
     private static JsonObject object(String text, String name, Consumer<String> warn) {
@@ -343,12 +369,42 @@ public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, M
         for (String id : o.keySet()) {
             JsonObject q = child(o, id, "quills", warn);
             if (q == null) continue;
-            int power = integer(q, "power", -1, 1, "quills." + id, warn), xp = integer(q, "xp_levels", -1, 0, "quills." + id, warn);
-            if (power < 0 || xp < 0) {
-                warn.accept("quills." + id + " ignored: needs power and xp_levels");
+            int xp = integer(q, "xp_levels_per_book", -1, 0, "quills." + id, warn);
+            List<Integer> odds = rarityOdds(q, "quills." + id, warn);
+            if (xp < 0 || odds == null) {
+                warn.accept("quills." + id + " ignored: needs xp_levels_per_book and rarity_odds");
                 continue;
             }
-            out.put(id, new Quill(power, xp));
+            out.put(id, new Quill(xp, odds));
+        }
+        return Map.copyOf(out);
+    }
+
+    /** Four whole numbers of 0 or more, not all 0: the odds of common, uncommon, rare and very rare; null when missing or wrong. */
+    private static List<Integer> rarityOdds(JsonObject q, String where, Consumer<String> warn) {
+        if (!q.has("rarity_odds")) return null;
+        try {
+            var array = q.getAsJsonArray("rarity_odds");
+            List<Integer> odds = new java.util.ArrayList<>();
+            for (JsonElement e : array) odds.add(e.getAsInt());
+            if (odds.size() == 4 && odds.stream().allMatch(v -> v >= 0) && odds.stream().mapToInt(Integer::intValue).sum() > 0) return odds;
+        } catch (RuntimeException ignored) {
+        }
+        warn.accept(where + ".rarity_odds ignored: needs four whole numbers of 0 or more, not all 0");
+        return null;
+    }
+
+    private static Map<String, Inkwell> inkwells(JsonObject o, Consumer<String> warn) {
+        Map<String, Inkwell> out = new HashMap<>();
+        for (String id : o.keySet()) {
+            JsonObject w = child(o, id, "inkwells", warn);
+            if (w == null) continue;
+            int ml = integer(w, "ml_per_book", -1, 0, "inkwells." + id, warn);
+            if (ml < 0) {
+                warn.accept("inkwells." + id + " ignored: needs ml_per_book");
+                continue;
+            }
+            out.put(id, new Inkwell(ml));
         }
         return Map.copyOf(out);
     }
@@ -425,6 +481,12 @@ public record Balance(Pedestal pedestal, Altar altar, Map<String, Cube> cubes, M
             }
         }
         return new Yggdrasil(ticksPerYear, stages);
+    }
+
+    private static Scribing scribing(JsonObject o, Consumer<String> warn) {
+        Scribing d = DEFAULT_SCRIBING;
+        return new Scribing(integer(o, "fly_ticks", d.flyTicks(), 1, "scribing", warn), integer(o, "open_ticks", d.openTicks(), 1, "scribing", warn),
+                integer(o, "step_ticks", d.stepTicks(), 1, "scribing", warn), integer(o, "hold_ticks", d.holdTicks(), 0, "scribing", warn));
     }
 
     private static Press press(JsonObject o, Consumer<String> warn) {

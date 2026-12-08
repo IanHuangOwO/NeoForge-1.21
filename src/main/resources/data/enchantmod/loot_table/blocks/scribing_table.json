@@ -11,13 +11,6 @@
       ],
       "conditions": [
         {
-          "condition": "minecraft:block_state_property",
-          "block": "enchantmod:scribing_table",
-          "properties": {
-            "part": "left"
-          }
-        },
-        {
           "condition": "minecraft:survives_explosion"
         }
       ]

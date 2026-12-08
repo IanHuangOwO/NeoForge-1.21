@@ -1,5 +1,8 @@
 package com.mamechin.enchantmod.items.quill;
 
+import java.util.List;
+
+import com.mamechin.enchantmod.balance.Balance;
 import com.mamechin.enchantmod.multiblock.GuidedCoreBlockEntity;
 
 import net.minecraft.core.BlockPos;
@@ -13,7 +16,7 @@ import net.minecraft.world.level.LevelReader;
  */
 public class CreativeQuill extends EnchantQuill {
     public CreativeQuill(Properties properties) {
-        super(properties.stacksTo(1), new BookRite(30, 0));
+        super(properties.stacksTo(1), new Balance.Quill(0, List.of(20, 35, 30, 15)));
     }
 
     /** Sneaking skips the core's click unless the item asks for it, as the pedestal scan does. */

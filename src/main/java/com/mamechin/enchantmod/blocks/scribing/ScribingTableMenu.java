@@ -1,19 +1,15 @@
 package com.mamechin.enchantmod.blocks.scribing;
 
-import com.mamechin.enchantmod.registry.ModTags;
-import com.mamechin.enchantmod.registry.ModDataComponents;
-import com.mamechin.enchantmod.registry.ModMenus;
-import com.mamechin.enchantmod.enchanting.Blueprint;
-import com.mamechin.enchantmod.enchanting.BlueprintRules;
-import java.util.List;
-
-import com.mamechin.enchantmod.registry.ModBlocks;
-import com.mamechin.enchantmod.registry.ModItems;
+import com.mamechin.enchantmod.items.books.Books;
 import com.mamechin.enchantmod.items.inkwell.EnchantInkwell;
+import com.mamechin.enchantmod.items.quill.EnchantQuill;
+import com.mamechin.enchantmod.registry.ModBlocks;
+import com.mamechin.enchantmod.registry.ModMenus;
+import com.mamechin.enchantmod.registry.ModTags;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -23,118 +19,117 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
 
-/** The scribing table screen: three table slots, the player inventory, and the edits sent by the screen. */
+/**
+ * The scribing table's screen (author, 2026-12-08; a simple version until the redesign): the quill above the inkwell, eight book
+ * slots, the player inventory, and the Scribe button (sent by the screen).
+ */
 public class ScribingTableMenu extends AbstractContainerMenu {
+    /** Slot indexes: the quill and inkwell, the eight books, then the player's 36. */
+    public static final int TOOL_SLOTS = 2, BOOKS_END = TOOL_SLOTS + BookScribing.MAX_BOOKS, PLAYER_END = BOOKS_END + 36;
+    /**
+     * Fable's scribing table GUI, version 6 (2026-12-09): the quill and inkwell side by side on top, the eight books in a fan under them,
+     * 2 px apart (author: a 4 x 2 grid was "boring", gaps wanted).
+     */
+    public static final int QUILL_X = 67, INKWELL_X = 93, TOOLS_Y = 18;
+    public static final int[] BOOKS_X = {10, 30, 50, 70, 90, 110, 130, 150}, BOOKS_Y = {52, 46, 42, 40, 40, 42, 46, 52};
+    public static final int INVENTORY_Y = 104;
 
-    public static final int OP_PLACE = 0, OP_ERASE = 1, OP_LINE = 2;
-
+    private final ScribingTableBlockEntity table; // null when the client cannot find it
     private final ItemStackHandler inventory;
     private final ContainerLevelAccess access;
 
     /** Client side: the block entity is read from the position the server sent. */
     public ScribingTableMenu(int id, Inventory playerInventory, FriendlyByteBuf buffer) {
-        this(id, playerInventory, clientInventory(playerInventory, buffer), ContainerLevelAccess.NULL);
+        this(id, playerInventory, playerInventory.player.level().getBlockEntity(buffer.readBlockPos()) instanceof ScribingTableBlockEntity t ? t : null,
+                ContainerLevelAccess.NULL);
     }
 
-    private static ItemStackHandler clientInventory(Inventory playerInventory, FriendlyByteBuf buffer) {
-        var be = playerInventory.player.level().getBlockEntity(buffer.readBlockPos());
-        return be instanceof ScribingTableBlockEntity table ? table.inventory() : new ItemStackHandler(3);
-    }
-
-    public ScribingTableMenu(int id, Inventory playerInventory, ItemStackHandler inventory, ContainerLevelAccess access) {
+    public ScribingTableMenu(int id, Inventory playerInventory, ScribingTableBlockEntity table, ContainerLevelAccess access) {
         super(ModMenus.SCRIBING_TABLE.get(), id);
-        this.inventory = inventory;
+        this.table = table;
         this.access = access;
+        this.inventory = table == null ? new ItemStackHandler(2) : table.inventory();
+        ItemStackHandler books = table == null ? new ItemStackHandler(BookScribing.MAX_BOOKS) : table.books();
 
-        addSlot(new SlotItemHandler(inventory, ScribingTableBlockEntity.INKWELL, 8, 18) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return stack.is(ModTags.INKWELLS);
-            }
-        });
-        addSlot(new SlotItemHandler(inventory, ScribingTableBlockEntity.QUILL, 8, 40) {
+        addSlot(new SlotItemHandler(inventory, ScribingTableBlockEntity.QUILL, QUILL_X, TOOLS_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return stack.is(ModTags.QUILLS);
             }
         });
-        addSlot(new SlotItemHandler(inventory, ScribingTableBlockEntity.TEMPLATE, 8, 62) {
+        addSlot(new SlotItemHandler(inventory, ScribingTableBlockEntity.INKWELL, INKWELL_X, TOOLS_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return stack.is(ModItems.ENCHANT_TEMPLATE.get());
-            }
-
-            @Override
-            public int getMaxStackSize() {
-                return 1;
+                return stack.is(ModTags.INKWELLS);
             }
         });
+        for (int i = 0; i < BookScribing.MAX_BOOKS; i++) {
+            addSlot(new SlotItemHandler(books, i, BOOKS_X[i], BOOKS_Y[i]) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return Books.isPlainBook(stack);
+                }
 
+                @Override
+                public int getMaxStackSize() {
+                    return 1;
+                }
+
+                /** Books wait their turn while a run is on: more can go in, none come out. */
+                @Override
+                public boolean mayPickup(Player player) {
+                    return !running();
+                }
+            });
+        }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(playerInventory, col + row * 9 + 9, 47 + col * 18, 140 + row * 18));
+                addSlot(new Slot(playerInventory, col + row * 9 + 9, 8 + col * 18, INVENTORY_Y + row * 18));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(playerInventory, col, 47 + col * 18, 198));
+            addSlot(new Slot(playerInventory, col, 8 + col * 18, INVENTORY_Y + 58));
         }
     }
 
-    /** What is drawn on the template in the table (empty when there is none). */
-    public Blueprint blueprint() {
-        return inventory.getStackInSlot(ScribingTableBlockEntity.TEMPLATE).getOrDefault(ModDataComponents.BLUEPRINT.get(), Blueprint.EMPTY);
+    public boolean running() {
+        return table != null && table.running();
     }
 
-    public ItemStack templateStack() {
-        return inventory.getStackInSlot(ScribingTableBlockEntity.TEMPLATE);
+    public int bookCount() {
+        return table == null ? 0 : table.bookCount();
     }
 
-    /** Server side: names the template in the table; an empty name takes the name off. */
-    public void rename(String name) {
-        if (templateStack().isEmpty()) return;
-        String clean = name.strip();
-        ItemStack template = templateStack().copy();
-        if (clean.isEmpty()) template.remove(DataComponents.CUSTOM_NAME);
-        else template.set(DataComponents.CUSTOM_NAME, Component.literal(clean.substring(0, Math.min(clean.length(), RenameTemplatePayload.NAME_MAX))));
-        inventory.setStackInSlot(ScribingTableBlockEntity.TEMPLATE, template);
-        broadcastChanges();
+    /** How many of the books the inkwell, quill and the player's levels pay for. */
+    public int affordable(Player player) {
+        return table == null ? 0 : table.affordable(player);
     }
 
-    /** Ink left in the inkwell in the table: how many more cells can be drawn. */
-    public int ink() {
-        return EnchantInkwell.remaining(inventory.getStackInSlot(ScribingTableBlockEntity.INKWELL));
+    /** Ink per book with the inkwell in the table, or -1 without one. */
+    public int mlPerBook() {
+        return inventory.getStackInSlot(ScribingTableBlockEntity.INKWELL).getItem() instanceof EnchantInkwell well ? well.scribe().mlPerBook() : -1;
     }
 
-    /** Editing needs an inkwell, a quill and a template in the table; every cell drawn wears the inkwell down. */
-    public boolean canEdit() {
-        return !inventory.getStackInSlot(ScribingTableBlockEntity.INKWELL).isEmpty()
-                && !inventory.getStackInSlot(ScribingTableBlockEntity.QUILL).isEmpty()
-                && !inventory.getStackInSlot(ScribingTableBlockEntity.TEMPLATE).isEmpty();
+    /** Levels per book with the quill in the table, or -1 without one. */
+    public int xpPerBook() {
+        ItemStack quill = inventory.getStackInSlot(ScribingTableBlockEntity.QUILL);
+        return quill.getItem() instanceof EnchantQuill pen ? pen.scribe(quill).xpPerBook() : -1;
     }
 
-    /** Server side: validates and applies one edit sent by the screen. */
-    public void applyEdit(int op, int cell, int cell2, String rune, List<Integer> path) {
-        if (!canEdit()) return;
-        Blueprint current = blueprint();
-        Blueprint next = switch (op) {
-            case OP_PLACE -> BlueprintRules.place(current, cell, rune);
-            case OP_ERASE -> BlueprintRules.erase(current, cell);
-            case OP_LINE -> BlueprintRules.addLine(current, cell, cell2, path);
-            default -> null;
-        };
-        if (next == null) return;
-        int cost = BlueprintRules.cost(current, next);
-        if (cost > ink()) return; // not enough ink left; the inkwell never breaks, it just runs dry
-        // write through the handler so the block entity is marked dirty and the edit is saved
-        ItemStack template = inventory.getStackInSlot(ScribingTableBlockEntity.TEMPLATE).copy();
-        template.set(ModDataComponents.BLUEPRINT.get(), next);
-        inventory.setStackInSlot(ScribingTableBlockEntity.TEMPLATE, template);
-        if (cost > 0) {
-            ItemStack inkwell = inventory.getStackInSlot(ScribingTableBlockEntity.INKWELL).copy();
-            EnchantInkwell.spend(inkwell, cost);
-            inventory.setStackInSlot(ScribingTableBlockEntity.INKWELL, inkwell);
-        }
-        broadcastChanges();
+    /** Levels the whole run costs (the books the ink can pay for), or -1 without both tools. */
+    public int runLevels() {
+        return table == null ? -1 : table.runLevels();
+    }
+
+    public boolean canStart(Player player) {
+        return table != null && table.canStart(player);
+    }
+
+    /** Server side: starts writing the books one by one; the screen closes so the player can watch. */
+    public void scribe(Player player) {
+        if (table == null || !(player instanceof ServerPlayer server) || table.running()) return;
+        if (table.start(player)) server.closeContainer();
+        else player.displayClientMessage(Component.translatable("message.enchantmod.scribing_table.cannot_scribe"), true);
     }
 
     @Override
@@ -143,7 +138,10 @@ public class ScribingTableMenu extends AbstractContainerMenu {
         if (!slot.hasItem()) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        boolean moved = index < 3 ? moveItemStackTo(stack, 3, slots.size(), true) : moveItemStackTo(stack, 0, 3, false);
+        boolean moved;
+        if (index < BOOKS_END) moved = moveItemStackTo(stack, BOOKS_END, PLAYER_END, true);
+        else if (Books.isPlainBook(stack)) moved = moveItemStackTo(stack, TOOL_SLOTS, BOOKS_END, false);
+        else moved = moveItemStackTo(stack, 0, TOOL_SLOTS, false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
@@ -152,6 +150,7 @@ public class ScribingTableMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, ModBlocks.SCRIBING_TABLE.get());
+        // a run closes the screen for everyone who has it open: the table is locked while it scribes
+        return (table == null || !table.running()) && stillValid(access, player, ModBlocks.SCRIBING_TABLE.get());
     }
 }

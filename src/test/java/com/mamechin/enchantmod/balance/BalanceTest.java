@@ -91,16 +91,20 @@ class BalanceTest {
         Balance b = Balance.parse(Map.of(
                 "pedestal", "{ \"spin\": { \"ramp_up_ticks\": 0 }, \"altar_search\": { \"radius\": 3 }, \"rarities\": { \"common\": 2, \"neg\": -1 }, \"default_rarity\": \"common\", \"enchantments\": { \"mending\": \"mythic\" } }",
                 "cubes", "{ \"enchantmod:enchant_cube_tier0\": { \"capacity\": 9, \"max_level\": 7 }, \"enchantmod:bad\": { \"capacity\": 1 } }",
-                "quills", "{ \"enchantmod:quill_tier0\": { \"power\": 12, \"xp_levels\": 4 } }",
+                "quills", "{ \"enchantmod:quill_tier0\": { \"xp_levels_per_book\": 2, \"rarity_odds\": [1, 2, 3, 4] }, \"enchantmod:quill_tier1\": { \"xp_levels_per_book\": 2, \"rarity_odds\": [0, 0, 0, 0] } }",
+                "inkwells", "{ \"enchantmod:inkwell_tier0\": { \"ml_per_book\": 80 }, \"enchantmod:inkwell_tier1\": { \"ml_per_book\": -5 } }",
                 "press", "{ \"ticks_per_template\": \"slow\" }"), warnings::add);
         assertEquals(60, b.pedestal().rampUp());
         assertEquals(Balance.DEFAULT_PEDESTAL.altarSearch(), b.pedestal().altarSearch());
         assertEquals(2, b.pedestal().weight("minecraft:mending"), "unknown rarity falls back to the default");
         assertEquals(new Balance.Cube(6, 7), b.cubes().get("enchantmod:enchant_cube_tier0"), "capacity capped at the press's six slots");
         assertTrue(!b.cubes().containsKey("enchantmod:bad"));
-        assertEquals(new Balance.Quill(12, 4), b.quills().get("enchantmod:quill_tier0"));
+        assertEquals(new Balance.Quill(2, List.of(1, 2, 3, 4)), b.quills().get("enchantmod:quill_tier0"));
+        assertTrue(!b.quills().containsKey("enchantmod:quill_tier1"), "all-zero odds are refused");
+        assertEquals(new Balance.Inkwell(80), b.inkwells().get("enchantmod:inkwell_tier0"));
+        assertTrue(!b.inkwells().containsKey("enchantmod:inkwell_tier1"));
         assertEquals(20, b.press().ticksPerTemplate());
-        assertEquals(6, warnings.size(), warnings.toString());
+        assertEquals(10, warnings.size(), warnings.toString());
     }
 
     @Test

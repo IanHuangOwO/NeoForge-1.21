@@ -9,7 +9,7 @@ import net.minecraft.world.item.Item;
 
 /** The mod's item tags (data/enchantmod/tags/item/). */
 public final class ModTags {
-    /** Quills: they start and scan the pedestal, toggle the build guide, and go in the scribing table's quill slot. */
+    /** Quills: they start and scan the pedestal, toggle the build guide, and go in the workbench's and the scribing table's quill slots. */
     public static final TagKey<Item> QUILLS = item("quills");
     public static final TagKey<Item> INKWELLS = item("inkwells");
 

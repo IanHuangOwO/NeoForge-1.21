@@ -1,0 +1,15 @@
+{
+	"parent": "minecraft:block/block",
+	"loader": "neoforge:obj",
+	"flip_v": true,
+	"automatic_culling": false,
+	"model": "enchantmod:models/block/workbench/workbench_right.obj",
+	"render_type": "minecraft:cutout",
+	"ambientocclusion": false,
+	"textures": {
+		"0": "enchantmod:block/workbench/workbench",
+		"1": "enchantmod:block/workbench/workbench_parts",
+		"2": "enchantmod:block/workbench/workbench_glow",
+		"particle": "enchantmod:block/workbench/workbench"
+	}
+}

@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * The pages of the research handbook. Opened from the map it shows one page. Beside the scribing table it shows enchant pages
+ * The pages of the research handbook. Opened from the map it shows one page. Beside the workbench it shows enchant pages
  * only, in tabs, with arrows to turn them. Pages: first one per rune with its short story (utility runes add their role), then one
  * per enchant with why those runes make it, what it does and a small example of how to link them.
  * Flat colours for now, to be replaced by a drawn texture.
@@ -32,7 +32,7 @@ public class ResearchPanel {
 
     private final Font font;
     private final PageContent content;
-    private final boolean browse;  // true beside the scribing table: enchant pages only, grouped in tabs, turnable
+    private final boolean browse;  // true beside the workbench: enchant pages only, grouped in tabs, turnable
     private final List<ResearchMap.Tab> tabList = new ArrayList<>(); // browse only: every tab but the runes, rebuilt when the definitions change
     private int tabsVersion = -1;
     private int tab, pos;          // browse only: the open mod tab and the page within it

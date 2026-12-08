@@ -11,6 +11,7 @@ import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlockEntity;
 
 import com.mamechin.enchantmod.EnchantMod;
 import com.mamechin.enchantmod.blocks.scribing.ScribingTableBlockEntity;
+import com.mamechin.enchantmod.blocks.workbench.WorkbenchBlockEntity;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -24,6 +25,8 @@ public final class ModBlockEntities {
                     ModBlocks.SMALL_CAULDRON.get()).build(null));
 
     /** Lives on the left half of the scribing table only. */
+    public static final Supplier<BlockEntityType<WorkbenchBlockEntity>> WORKBENCH = BLOCK_ENTITIES.register("workbench",
+            () -> BlockEntityType.Builder.of(WorkbenchBlockEntity::new, ModBlocks.WORKBENCH.get()).build(null));
     public static final Supplier<BlockEntityType<ScribingTableBlockEntity>> SCRIBING_TABLE = BLOCK_ENTITIES.register("scribing_table",
             () -> BlockEntityType.Builder.of(ScribingTableBlockEntity::new, ModBlocks.SCRIBING_TABLE.get()).build(null));
 
