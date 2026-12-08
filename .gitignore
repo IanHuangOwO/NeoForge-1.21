@@ -41,3 +41,6 @@ repo/
 
 # graphify knowledge graph output
 graphify-out/
+
+# design notes: a separate local repo, never pushed
+docs/
