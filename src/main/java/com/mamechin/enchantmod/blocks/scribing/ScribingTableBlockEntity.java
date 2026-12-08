@@ -15,17 +15,13 @@ import com.mamechin.enchantmod.registry.ModTags;
 import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.EnchantmentTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.MenuProvider;
@@ -35,8 +31,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -246,38 +240,12 @@ public class ScribingTableBlockEntity extends SyncedBlockEntity implements MenuP
         }
         RandomSource random = server.random;
         int slot = waiting.get(random.nextInt(waiting.size()));
-        ItemStack book = books.getStackInSlot(slot);
-        int rarity = BookScribing.rarity(rite.rarityOdds(), random.nextInt(BookScribing.oddsTotal(rite.rarityOdds())));
-        List<Holder<Enchantment>> pool = enchantPool();
-        Holder<Enchantment> enchant = null;
-        for (int r = rarity; r >= 0 && enchant == null; r--) { // no enchant of that rarity: the next lower one
-            int want = r;
-            List<Holder<Enchantment>> of = pool.stream().filter(h -> BookScribing.rarityOfWeight(h.value().getWeight()) == want).toList();
-            if (!of.isEmpty()) {
-                enchant = of.get(random.nextInt(of.size()));
-                rarity = r;
-            }
-        }
-        ItemStack result = new ItemStack(Books.enchanted(Books.tier(book)));
-        if (enchant != null) {
-            ItemEnchantments.Mutable stored = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-            stored.set(enchant, 1 + random.nextInt(enchant.value().getMaxLevel()));
-            result.set(DataComponents.STORED_ENCHANTMENTS, stored.toImmutable());
-            Books.trim(result);
-        }
+        BookRoll.Result rolled = BookRoll.roll(random, rite.rarityOdds(), BookRoll.pool(server), books.getStackInSlot(slot));
         long now = server.getGameTime();
-        writing = new Writing(result, rarity, slot, now, floatSpot(slot, now));
+        writing = new Writing(rolled.book(), rolled.rarity(), slot, now, floatSpot(slot, now));
         books.setStackInSlot(slot, ItemStack.EMPTY); // syncs, with the writing set
     }
 
-    /** The enchantments the scribing table can roll: those the enchanting table offers, else every one. */
-    private List<Holder<Enchantment>> enchantPool() {
-        var registry = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        return registry.getTag(EnchantmentTags.IN_ENCHANTING_TABLE).map(set -> set.stream().toList())
-                .orElseGet(() -> registry.holders().map(h -> (Holder<Enchantment>) h).toList());
-    }
-
-    /** Moves the run on: the book on the table plays its steps and drops at the end; then the next one is picked. */
     public void serverTick() {
         if (!(level instanceof ServerLevel server)) return;
         if (writing == null) {
