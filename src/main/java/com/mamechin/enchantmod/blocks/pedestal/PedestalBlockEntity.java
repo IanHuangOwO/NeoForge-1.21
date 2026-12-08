@@ -16,6 +16,7 @@ import com.mamechin.enchantmod.registry.ModParticles;
 import com.mamechin.enchantmod.items.cube.EnchantCube;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 import com.mamechin.enchantmod.enchanting.CubeContents;
+import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -29,9 +30,6 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -50,7 +48,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-
 /**
  * The pedestal holds the item to enchant and an enchant cube. Shift and a quill scans: the pedestal links the nearest formed altar
  * core in its {@code altar_search} area and enchants with that altar's tier and the bookshelves the altar linked (author,
@@ -60,7 +57,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * from the books at the tier's rate (a book gives only what is needed, keeps the rest as {@code spent_power}, and turns plain once
  * empty) and fixed onto the item when it is in; finally the spin slows down. The client draws the flow ({@code client/PedestalRibbons}).
  */
-public class PedestalBlockEntity extends BlockEntity {
+public class PedestalBlockEntity extends SyncedBlockEntity {
     public static final int ITEM = 0, CUBE = 1;
 
     private final ItemStackHandler inventory = new ItemStackHandler(2) {
@@ -76,8 +73,7 @@ public class PedestalBlockEntity extends BlockEntity {
 
         @Override
         protected void onContentsChanged(int slot) {
-            setChanged();
-            if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+            sync();
         }
     };
 
@@ -626,11 +622,6 @@ public class PedestalBlockEntity extends BlockEntity {
         if (phaseTicks < phaseLength) phaseTicks++;
     }
 
-    private void sync() {
-        setChanged();
-        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-    }
-
     public void dropContents(Level level, BlockPos pos) {
         for (int i = 0; i < inventory.getSlots(); i++) {
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), inventory.getStackInSlot(i));
@@ -722,15 +713,5 @@ public class PedestalBlockEntity extends BlockEntity {
         failed = tag.getInt("failed");
         stopReason = tag.getString("stop_reason");
         chained = tag.getBoolean("chained");
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

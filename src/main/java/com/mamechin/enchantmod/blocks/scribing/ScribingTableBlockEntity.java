@@ -12,6 +12,7 @@ import com.mamechin.enchantmod.items.inkwell.EnchantInkwell;
 import com.mamechin.enchantmod.items.quill.EnchantQuill;
 import com.mamechin.enchantmod.registry.ModBlockEntities;
 import com.mamechin.enchantmod.registry.ModTags;
+import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -21,9 +22,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -40,7 +38,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
@@ -49,10 +46,9 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * What the scribing table holds: an inkwell, a quill and up to eight plain books, kept when the screen closes (author, 2026-12-08).
  * The books wander in the 3 x 3 x 5 space over the table while they wait ({@link BookFloat}). Scribe starts a run that writes them
  * one at a time (author, 2026-12-08): a random book flies down onto the table, opens, and shines from common up to its rolled rarity,
- * then drops as the enchanted book; each book pays its ink and levels as it is picked, and the run stops when they run out. The
- * table stays usable meanwhile; books cannot be taken out while it runs.
+ * then drops as the enchanted book; each book pays its ink and levels as it is picked. The table is locked while it runs.
  */
-public class ScribingTableBlockEntity extends BlockEntity implements MenuProvider {
+public class ScribingTableBlockEntity extends SyncedBlockEntity implements MenuProvider {
     public static final int INKWELL = 0, QUILL = 1;
 
     /** Height of the table's top surface in px; the model, its shape and every height the renderer uses follow it. */
@@ -307,11 +303,6 @@ public class ScribingTableBlockEntity extends BlockEntity implements MenuProvide
         }
     }
 
-    private void sync() {
-        setChanged();
-        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-    }
-
     public void dropContents(Level level, BlockPos pos) {
         for (int i = 0; i < inventory.getSlots(); i++) {
             Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), inventory.getStackInSlot(i));
@@ -395,10 +386,5 @@ public class ScribingTableBlockEntity extends BlockEntity implements MenuProvide
         CompoundTag tag = new CompoundTag();
         saveShown(tag, registries);
         return tag;
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 }

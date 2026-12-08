@@ -13,14 +13,12 @@ import com.mamechin.enchantmod.registry.ModDataComponents;
 import com.mamechin.enchantmod.enchanting.Blueprint;
 import com.mamechin.enchantmod.enchanting.CubeContents;
 import com.mamechin.enchantmod.enchanting.EnchantForecast;
+import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -32,7 +30,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -40,7 +37,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * Slot 0 holds an enchant cube, slots 1 to 6 hold templates; the cube's tier decides how many of those are usable. Pressing
  * combines the enchants of the usable templates into the cube. The templates are kept.
  */
-public class PrintingPressBlockEntity extends BlockEntity implements MenuProvider {
+public class PrintingPressBlockEntity extends SyncedBlockEntity implements MenuProvider {
     public static final int CUBE = 0, TEMPLATES = 6;
 
     private final ItemStackHandler inventory = new ItemStackHandler(1 + TEMPLATES) {
@@ -61,8 +58,7 @@ public class PrintingPressBlockEntity extends BlockEntity implements MenuProvide
 
         @Override
         protected void onContentsChanged(int slot) {
-            setChanged();
-            if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3); // the renderer shows the cube
+            sync(); // the renderer shows the cube
         }
     };
 
@@ -175,16 +171,6 @@ public class PrintingPressBlockEntity extends BlockEntity implements MenuProvide
     public PressAnimation.Pose pose(float partialTick) {
         if (level == null || animStrokes <= 0) return PressAnimation.Pose.REST;
         return PressAnimation.at((level.getGameTime() + partialTick - animStart) * PressAnimation.STROKE / ticksPerTemplate(), animStrokes);
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override

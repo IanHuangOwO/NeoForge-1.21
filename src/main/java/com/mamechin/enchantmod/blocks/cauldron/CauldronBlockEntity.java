@@ -3,6 +3,7 @@ package com.mamechin.enchantmod.blocks.cauldron;
 import java.util.List;
 import java.util.Optional;
 
+import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 import com.mamechin.enchantmod.blocks.cauldron.brewing.CauldronBrewingRecipe;
 import com.mamechin.enchantmod.blocks.cauldron.brewing.CauldronInput;
 import com.mamechin.enchantmod.blocks.cauldron.brewing.CauldronRecipes;
@@ -16,14 +17,12 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
@@ -36,7 +35,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * Holds one fluid (water, liquid of enchanting or an ink tier) in exact ml, the 8-slot ingredient inventory and the
  * brew progress. The blockstate (LEVEL, CONTENT) is only a coarse copy for models and comparators.
  */
-public class CauldronBlockEntity extends BlockEntity {
+public class CauldronBlockEntity extends SyncedBlockEntity {
     public static final int BATCH_ML = 1000;
     public static final int BOTTLE_ML = 250;
     public static final int INK_ML_PER_USE = 10;
@@ -59,9 +58,7 @@ public class CauldronBlockEntity extends BlockEntity {
             protected void onContentsChanged(int slot) {
                 inventoryDirty = true;
                 view.markItemsDirty();
-                setChanged();
-                // the client renders the stored items, so it needs the new inventory
-                if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+                sync(); // the client renders the stored items, so it needs the new inventory
             }
         };
     }
@@ -318,16 +315,6 @@ public class CauldronBlockEntity extends BlockEntity {
                     .setValue(CauldronTier0.LEVEL, lvl)
                     .setValue(CauldronTier0.CONTENT, getContent()), 3);
         }
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
-    }
-
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override

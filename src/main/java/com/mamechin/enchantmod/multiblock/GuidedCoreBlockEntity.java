@@ -1,5 +1,6 @@
 package com.mamechin.enchantmod.multiblock;
 
+import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 import com.mamechin.enchantmod.items.quill.CreativeQuill;
 import com.mamechin.enchantmod.registry.ModTags;
 
@@ -10,15 +11,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
-import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -28,7 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * the pedestal whose scan last linked it (synced), so the renderer can follow that pedestal's enchanting. Shift and right click with the
  * creative quill builds the missing blocks and forms it.
  */
-public abstract class GuidedCoreBlockEntity extends BlockEntity {
+public abstract class GuidedCoreBlockEntity extends SyncedBlockEntity {
     private boolean guide;
     private BlockPos pedestal;
 
@@ -79,11 +76,6 @@ public abstract class GuidedCoreBlockEntity extends BlockEntity {
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    protected void sync() {
-        setChanged();
-        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-    }
-
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -96,15 +88,5 @@ public abstract class GuidedCoreBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         guide = tag.getBoolean("guide");
         pedestal = tag.contains("pedestal") ? BlockPos.of(tag.getLong("pedestal")) : null;
-    }
-
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
-    }
-
-    @Override
-    public Packet<ClientGamePacketListener> getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
     }
 }
