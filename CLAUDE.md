@@ -1,3 +1,3 @@
 # EnchantMod
 
-Read `docs/DESIGN.md` before adding a function or concept: it holds the mod's direction, naming, style, tiers and open questions. Update it when a decision changes.
+Read `docs/DESIGN.md` before adding a function or concept: it holds the mod's direction, naming, style, tiers and open questions, and lists the design notes in `docs/design/`: one file per block (`blocks/`), one per item (`items/`), and the shared systems (`systems/`: the enchant model, balance files, superseded designs). Then read the file for the block or item you touch (for example `docs/design/blocks/small_cauldron.md`). Update the right file when a decision changes; a new block or item gets its own file, listed in `DESIGN.md`. Superseded designs go to `docs/design/systems/history.md`.
