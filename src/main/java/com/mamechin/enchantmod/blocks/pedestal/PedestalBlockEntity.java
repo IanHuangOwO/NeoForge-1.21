@@ -12,6 +12,7 @@ import com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity;
 import com.mamechin.enchantmod.multiblock.AreaScan;
 import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlockEntity;
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.PedestalBalance;
 import com.mamechin.enchantmod.items.cube.EnchantCube;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 import com.mamechin.enchantmod.enchanting.CubeContents;
@@ -402,7 +403,7 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
     }
 
     /**
-     * Rolls the next enchant in the queue and starts charging it: its cost at the rolled level ({@link Balance.Pedestal#cost}), drawn from the picked
+     * Rolls the next enchant in the queue and starts charging it: its cost at the rolled level ({@link PedestalBalance#cost}), drawn from the picked
      * books in order, each giving only what is still needed ({@link PedestalPower#allot}). An enchant that rolls nothing, or that clashes
      * with one charged just now, is skipped. When the queue is empty the enchanting ends.
      */

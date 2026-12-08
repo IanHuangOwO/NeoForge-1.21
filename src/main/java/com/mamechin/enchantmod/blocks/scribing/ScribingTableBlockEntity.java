@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.ScribingBalance;
 
 import com.mamechin.enchantmod.blocks.cauldron.CauldronBlockEntity;
 import com.mamechin.enchantmod.items.books.Books;
@@ -152,7 +153,7 @@ public class ScribingTableBlockEntity extends SyncedBlockEntity implements MenuP
         return new Vec3(p[0], p[1], p[2]);
     }
 
-    public static Balance.Scribing pace() {
+    public static ScribingBalance pace() {
         return Balance.current().scribing();
     }
 
@@ -252,7 +253,7 @@ public class ScribingTableBlockEntity extends SyncedBlockEntity implements MenuP
             if (running) startNext(server);
             return;
         }
-        Balance.Scribing pace = pace();
+        ScribingBalance pace = pace();
         long t = server.getGameTime() - writing.start();
         int shineStart = pace.flyTicks() + pace.openTicks();
         if (t == pace.flyTicks()) server.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0F, 1.0F);

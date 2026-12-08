@@ -14,6 +14,7 @@ import com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity;
 import com.mamechin.enchantmod.multiblock.AreaScan;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.YggdrasilBalance;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 import com.mamechin.enchantmod.items.yggdrasil.Refill;
 import com.mamechin.enchantmod.items.yggdrasil.TreeData;
@@ -233,7 +234,7 @@ public class AltarCoreBlockEntity extends GuidedCoreBlockEntity implements MenuP
             if (YggdrasilItem.stageIndex(stack) != before) sync(); // a new stage changes the tree clients draw
             else setChanged();
         }
-        Balance.Stage stage = YggdrasilItem.stage(stack);
+        YggdrasilBalance.Stage stage = YggdrasilItem.stage(stack);
         long interval = stage.checkSeconds() * 20L;
         if (time % (interval / ENCHANTING_FACTOR) != 0) return;
         PedestalBlockEntity pedestal = linkedPedestal();

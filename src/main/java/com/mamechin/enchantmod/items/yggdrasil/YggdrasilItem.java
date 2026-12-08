@@ -3,6 +3,7 @@ package com.mamechin.enchantmod.items.yggdrasil;
 import java.util.List;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.YggdrasilBalance;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 
 import net.minecraft.ChatFormatting;
@@ -31,7 +32,7 @@ public class YggdrasilItem extends Item {
         super(properties.stacksTo(1));
     }
 
-    public static Balance.Stage stage(ItemStack stack) {
+    public static YggdrasilBalance.Stage stage(ItemStack stack) {
         TreeData data = stack.get(ModDataComponents.TREE);
         return Balance.current().yggdrasil().stage(data == null ? 0 : data.age());
     }
@@ -49,7 +50,7 @@ public class YggdrasilItem extends Item {
     public static void grow(ItemStack stack, ServerPlayer owner, int ticks) {
         TreeData data = stack.get(ModDataComponents.TREE);
         if (data == null || !data.owner().equals(owner.getUUID())) return;
-        Balance.Yggdrasil y = Balance.current().yggdrasil();
+        YggdrasilBalance y = Balance.current().yggdrasil();
         int age = data.age(), growth = Math.min(data.growth() + ticks, y.ticksPerYear());
         if (growth >= y.ticksPerYear()) {
             int cost = y.stage(age).yearCost();
@@ -65,7 +66,7 @@ public class YggdrasilItem extends Item {
         stack.set(ModDataComponents.TREE, new TreeData(data.owner(), owner.getGameProfile().getName(), age, growth));
     }
 
-    private static Component stageName(Balance.Stage stage) {
+    private static Component stageName(YggdrasilBalance.Stage stage) {
         return Component.translatableWithFallback("item.enchantmod.yggdrasil." + stage.name(), stage.name());
     }
 
@@ -104,15 +105,15 @@ public class YggdrasilItem extends Item {
             if (data != null) tooltip.add(Component.translatable("item.enchantmod.yggdrasil.age", data.age(), 0).withStyle(ChatFormatting.GRAY));
             return;
         }
-        Balance.Yggdrasil y = Balance.current().yggdrasil();
+        YggdrasilBalance y = Balance.current().yggdrasil();
         tooltip.add(Component.translatable("item.enchantmod.yggdrasil.owner", data.ownerName()).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.enchantmod.yggdrasil.age", data.age(), data.growth() * 100 / y.ticksPerYear()).withStyle(ChatFormatting.GRAY));
         int next = y.index(data.age()) + 1;
         if (next < y.stages().size()) {
-            Balance.Stage n = y.stages().get(next);
+            YggdrasilBalance.Stage n = y.stages().get(next);
             tooltip.add(Component.translatable("item.enchantmod.yggdrasil.next", stageName(n), n.age()).withStyle(ChatFormatting.DARK_GRAY));
         }
-        Balance.Stage s = y.stage(data.age());
+        YggdrasilBalance.Stage s = y.stage(data.age());
         tooltip.add(Component.translatable("item.enchantmod.yggdrasil.costs", s.yearCost(), s.xpPerPower(), s.checkSeconds()).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

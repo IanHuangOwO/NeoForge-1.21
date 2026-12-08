@@ -1,6 +1,7 @@
 package com.mamechin.enchantmod.items.quill;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.QuillBalance;
 import com.mamechin.enchantmod.blocks.pedestal.PedestalBlock;
 import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlock;
 import com.mamechin.enchantmod.multiblock.altar.AltarPartBlock;
@@ -19,9 +20,9 @@ import net.minecraft.world.level.LevelReader;
  * are used by the scribing table; the old rite with a book in the other hand was replaced by it (author, 2026-12-08).
  */
 public abstract class EnchantQuill extends Item {
-    private final Balance.Quill scribe;
+    private final QuillBalance scribe;
 
-    protected EnchantQuill(Properties properties, Balance.Quill scribe) {
+    protected EnchantQuill(Properties properties, QuillBalance scribe) {
         super(properties);
         this.scribe = scribe;
     }
@@ -34,7 +35,7 @@ public abstract class EnchantQuill extends Item {
     }
 
     /** The book numbers for this stack, from {@code quills.json} by item id, else the tier class's; the one place to read a custom enchant on the quill when there is one. */
-    public Balance.Quill scribe(ItemStack quill) {
+    public QuillBalance scribe(ItemStack quill) {
         return Balance.current().quill(BuiltInRegistries.ITEM.getKey(this).toString(), scribe);
     }
 

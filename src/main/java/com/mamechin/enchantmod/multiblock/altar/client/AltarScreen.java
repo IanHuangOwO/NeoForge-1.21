@@ -1,6 +1,7 @@
 package com.mamechin.enchantmod.multiblock.altar.client;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.YggdrasilBalance;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 import com.mamechin.enchantmod.multiblock.altar.AltarMenu;
 import com.mamechin.enchantmod.items.yggdrasil.TreeData;
@@ -52,7 +53,7 @@ public class AltarScreen extends AbstractContainerScreen<AltarMenu> {
             graphics.drawWordWrap(font, Component.translatable("container.enchantmod.altar.empty"), x, y, imageWidth - x - 8, TEXT);
             return;
         }
-        Balance.Stage stage = YggdrasilItem.stage(stack);
+        YggdrasilBalance.Stage stage = YggdrasilItem.stage(stack);
         Component[] lines = {
                 stack.getHoverName(),
                 Component.translatable("item.enchantmod.yggdrasil.owner", data.ownerName()),

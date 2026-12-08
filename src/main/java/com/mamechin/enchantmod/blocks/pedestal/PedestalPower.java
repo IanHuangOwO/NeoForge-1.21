@@ -1,9 +1,10 @@
 package com.mamechin.enchantmod.blocks.pedestal;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.PedestalBalance;
 
 /**
- * The pedestal's enchant power rules (pure; the numbers are in {@code pedestal.json}, {@link Balance.Pedestal}). The pedestal links the chiseled
+ * The pedestal's enchant power rules (pure; the numbers are in {@code pedestal.json}, {@link PedestalBalance}). The pedestal links the chiseled
  * bookshelves in its tier's cylinder; every enchanted book in them is worth the sum over its enchants of level times the
  * enchantment's weight. An enchanting costs the sum of the highest level each of the cube's enchants can roll, times the cost per
  * level, and is paid by draining whole books (a set number per shelf, the shelves in a random order) all at once during the spin.

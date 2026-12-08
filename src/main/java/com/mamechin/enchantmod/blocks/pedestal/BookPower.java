@@ -3,6 +3,7 @@ package com.mamechin.enchantmod.blocks.pedestal;
 import java.util.List;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.PedestalBalance;
 import com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 
@@ -27,7 +28,7 @@ public final class BookPower {
     public static int of(ItemStack stack) {
         ItemEnchantments stored = stack.get(DataComponents.STORED_ENCHANTMENTS);
         if (stored == null) return 0;
-        Balance.Pedestal table = Balance.current().pedestal();
+        PedestalBalance table = Balance.current().pedestal();
         int sum = 0;
         for (var e : stored.entrySet()) {
             String id = e.getKey().unwrapKey().map(k -> k.location().toString()).orElse("");

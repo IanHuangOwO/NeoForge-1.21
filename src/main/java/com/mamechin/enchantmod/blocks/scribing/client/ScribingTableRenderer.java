@@ -1,7 +1,7 @@
 package com.mamechin.enchantmod.blocks.scribing.client;
 
 import com.mamechin.enchantmod.EnchantMod;
-import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.ScribingBalance;
 import com.mamechin.enchantmod.blocks.scribing.BookScribing;
 import com.mamechin.enchantmod.blocks.scribing.ScribingTableBlockEntity;
 import com.mamechin.enchantmod.items.books.Books;
@@ -167,7 +167,7 @@ public class ScribingTableRenderer implements BlockEntityRenderer<ScribingTableB
 
     /** The book on the table: flies down, opens, then steps its shine up from common to its rarity. */
     private void drawWriting(ScribingTableBlockEntity table, ScribingTableBlockEntity.Writing w, float time, Vec3 top, PoseStack pose, MultiBufferSource buffers, int light) {
-        Balance.Scribing pace = ScribingTableBlockEntity.pace();
+        ScribingBalance pace = ScribingTableBlockEntity.pace();
         float t = time - w.start();
         float fly = Mth.clamp(t / pace.flyTicks(), 0, 1);
         float ease = fly * fly * (3 - 2 * fly);

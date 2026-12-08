@@ -3,6 +3,7 @@ package com.mamechin.enchantmod.items.cube;
 import java.util.List;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.CubeBalance;
 import com.mamechin.enchantmod.items.template.ForecastTooltip;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 import com.mamechin.enchantmod.enchanting.CubeContents;
@@ -37,8 +38,8 @@ public abstract class EnchantCube extends Item {
         return balance().capacity();
     }
 
-    private Balance.Cube balance() {
-        return Balance.current().cube(BuiltInRegistries.ITEM.getKey(this).toString(), new Balance.Cube(capacity, maxLevel));
+    private CubeBalance balance() {
+        return Balance.current().cube(BuiltInRegistries.ITEM.getKey(this).toString(), new CubeBalance(capacity, maxLevel));
     }
 
     /** True once enchants are pressed into the cube. */

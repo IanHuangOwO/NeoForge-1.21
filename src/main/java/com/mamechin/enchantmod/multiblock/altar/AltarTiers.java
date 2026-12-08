@@ -1,6 +1,7 @@
 package com.mamechin.enchantmod.multiblock.altar;
 
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.AltarBalance;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,7 +27,7 @@ public final class AltarTiers {
 
     private AltarTiers() {}
 
-    public static Balance.AltarTier tier(int tier) {
+    public static AltarBalance.Tier tier(int tier) {
         return Balance.current().altar().tier(tier);
     }
 

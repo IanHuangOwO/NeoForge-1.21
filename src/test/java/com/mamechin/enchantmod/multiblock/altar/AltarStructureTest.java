@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.AltarBalance;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class AltarStructureTest {
     private static AltarStructure shipped(int tier) {
-        return Balance.DEFAULT_ALTAR.tier(tier).structure();
+        return AltarBalance.DEFAULT.tier(tier).structure();
     }
 
     private static Set<List<Integer>> keys(List<AltarStructure.Cell> cells) {
