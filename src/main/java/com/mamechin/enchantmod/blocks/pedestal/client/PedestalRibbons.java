@@ -70,16 +70,16 @@ public final class PedestalRibbons {
         int seed = pedestal.enchantIndex() * 5;
         if (charging) {
             float head = 1 - sq(1 - ramp(into, 0, RIBBON_OUT)); // the head flies out of the shelf
-            List<Vec3> sources = pedestal.feedSources();
+            List<Vec3> sources = pedestal.visuals().feedSources();
             for (int r = 0; r < sources.size(); r++) ribbon(pedestal, sources.get(r), target, t, r + seed, 0, head, ribbons, glyphs, last, atlas, left, up);
         }
-        List<Vec3> trailSources = pedestal.trailSources();
+        List<Vec3> trailSources = pedestal.visuals().trailSources();
         if (!trailSources.isEmpty() && into < RIBBON_IN) {
             float tail = sq(ramp(into, 0, RIBBON_IN)); // the last enchant's tail, pulled into the altar
             for (int r = 0; r < trailSources.size(); r++) ribbon(pedestal, trailSources.get(r), target, t, r + seed - 5, tail, 1, ribbons, glyphs, last, atlas, left, up);
         }
         Finale finale = !charging && into >= RIBBON_IN
-                ? finale(Mth.clamp((into - RIBBON_IN) / Math.max(1, pedestal.phaseLength() - RIBBON_IN), 0, 1), pedestal.angle(partialTick) * Mth.DEG_TO_RAD) : null;
+                ? finale(Mth.clamp((into - RIBBON_IN) / Math.max(1, pedestal.phaseLength() - RIBBON_IN), 0, 1), pedestal.visuals().angle(partialTick) * Mth.DEG_TO_RAD) : null;
         if (finale != null) finaleGlyphs(finale, t, glyphs, last, atlas, left, up);
 
         // every glyph is written before this: getting another buffer from the source ends the glyphs' buffer (crashed, 2026-12-06)

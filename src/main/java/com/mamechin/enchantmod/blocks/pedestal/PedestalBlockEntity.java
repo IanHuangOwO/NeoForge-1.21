@@ -12,7 +12,6 @@ import com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity;
 import com.mamechin.enchantmod.multiblock.AreaScan;
 import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlockEntity;
 import com.mamechin.enchantmod.balance.Balance;
-import com.mamechin.enchantmod.registry.ModParticles;
 import com.mamechin.enchantmod.items.cube.EnchantCube;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 import com.mamechin.enchantmod.enchanting.CubeContents;
@@ -20,7 +19,6 @@ import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -37,7 +35,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
@@ -45,7 +42,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
@@ -80,8 +76,6 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
     /** The phase of the enchanting ({@link PedestalSpin}), ticks into it and its length. Synced; the client counts ticks on its own between syncs. */
     private int phase = PedestalSpin.IDLE, phaseTicks, phaseLength;
     private UUID starter;
-    /** Client only: how far the flyer has turned, in degrees. */
-    private float angle;
     /** The altar core linked by the last scan, or null. Synced. */
     private BlockPos altar;
     /** Enchant power in the linked shelves, refreshed by the server once a second. Synced. */
@@ -96,8 +90,6 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
     private final List<Feed> feeds = new ArrayList<>();
     /** The feeds of the enchant fixed last: its ribbons' tails are still being drawn in early in the next phase (synced). */
     private final List<Feed> trail = new ArrayList<>();
-    /** Client: ticks until the glyph burst of the enchant just fixed, once its power has visibly reached the item; -1 for none. */
-    private int burstIn = -1;
     /** Enchants fixed so far (id and level), and rolls that gave nothing. */
     private final List<String> fixed = new ArrayList<>();
     private int failed;
@@ -105,6 +97,8 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
     private String stopReason = "";
     /** Started from the altar's queue: see {@link #chained()}. Synced. */
     private boolean chained;
+    /** Client only: the spin's look. */
+    private final PedestalVisuals visuals = new PedestalVisuals(this);
 
     /** A picked book: its shelf and slot. */
     public record Book(BlockPos shelf, int slot) {}
@@ -152,14 +146,9 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
         return chained && phase == PedestalSpin.WARMUP ? 1 : speed(partialTick);
     }
 
-    /** Where the books feeding the enchant charging now are: the front of each book's slot. Client side, for the ribbons. */
-    public List<Vec3> feedSources() {
-        return sources(feeds);
-    }
-
-    /** Where the books of the enchant fixed last are, for its ribbons' tails. Client side. */
-    public List<Vec3> trailSources() {
-        return sources(trail);
+    /** The client-side look of the spin: angle, ribbon sources, glyph burst. */
+    public PedestalVisuals visuals() {
+        return visuals;
     }
 
     /** How many enchants are fixed so far: the charging enchant's number, so each enchant's ribbons take their own shape. */
@@ -167,28 +156,17 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
         return fixed.size();
     }
 
-    /** The most ribbons drawn for one enchant; a high level drains hundreds of books, too many to draw each frame. */
-    private static final int MAX_RIBBONS = 24;
-
-    /** The book fronts of {@code list}, or of {@link #MAX_RIBBONS} feeds spread evenly over it when it is longer. */
-    private List<Vec3> sources(List<Feed> list) {
-        List<Vec3> out = new ArrayList<>();
-        int shown = Math.min(list.size(), MAX_RIBBONS);
-        for (int i = 0; i < shown; i++) {
-            Feed f = list.get(i * list.size() / shown);
-            if (f.book() < 0 || f.book() >= books.size()) continue;
-            Book b = books.get(f.book());
-            out.add(ShelfSlot.front(b.shelf(), level.getBlockState(b.shelf()), b.slot()));
-        }
-        return out;
+    List<Book> pickedBooks() {
+        return books;
     }
 
-    /** Degrees turned so far, smoothed with the partial tick. Client side. */
-    public float angle(float partialTick) {
-        return angle + speed(partialTick) * MAX_DEGREES_PER_TICK * partialTick;
+    List<Feed> feeds() {
+        return feeds;
     }
 
-    private static final float MAX_DEGREES_PER_TICK = 24;
+    List<Feed> trail() {
+        return trail;
+    }
 
     /** The linked altar's tier, or -1 without a formed linked altar. */
     public int tier() {
@@ -237,44 +215,13 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
                 : Component.translatable("message.enchantmod.pedestal.scanned", linked.tier(), shelves().size(), CreativeShelfBlockEntity.display(power)), true);
     }
 
-    /** A book's enchant power less what a pedestal has already drawn from it. */
-    public static int remainingPower(ItemStack stack) {
-        return Math.max(0, bookPower(stack) - stack.getOrDefault(ModDataComponents.SPENT_POWER.get(), 0));
-    }
-
-    /** Enchant power of a book: the sum over its stored enchants of level times the enchantment's weight ({@code pedestal.json}). */
-    private static int bookPower(ItemStack stack) {
-        ItemEnchantments stored = stack.get(DataComponents.STORED_ENCHANTMENTS);
-        if (stored == null) return 0;
-        Balance.Pedestal table = Balance.current().pedestal();
-        int sum = 0;
-        for (var e : stored.entrySet()) {
-            String id = e.getKey().unwrapKey().map(k -> k.location().toString()).orElse("");
-            sum += e.getIntValue() * table.weight(id);
-        }
-        return sum;
-    }
-
     private int currentPower() {
-        return shelfPower(level, shelves());
-    }
-
-    /** Enchant power left in the books on {@code shelves}; {@link CreativeShelfBlockEntity#INFINITE} when a creative bookshelf is among them. */
-    public static int shelfPower(Level level, List<BlockPos> shelves) {
-        long sum = 0;
-        for (BlockPos pos : shelves) {
-            if (!level.isLoaded(pos)) continue;
-            BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof CreativeShelfBlockEntity) return CreativeShelfBlockEntity.INFINITE;
-            if (!(be instanceof ChiseledBookShelfBlockEntity shelf)) continue;
-            for (int slot = 0; slot < shelf.getContainerSize(); slot++) sum += remainingPower(shelf.getItem(slot));
-        }
-        return (int) Math.min(sum, CreativeShelfBlockEntity.INFINITE - 1);
+        return BookPower.onShelves(level, shelves());
     }
 
     /** What a picked book has left to give: endless on a creative bookshelf. */
     private int remaining(Book b) {
-        return level.getBlockEntity(b.shelf()) instanceof CreativeShelfBlockEntity ? CreativeShelfBlockEntity.INFINITE : remainingPower(bookAt(b));
+        return level.getBlockEntity(b.shelf()) instanceof CreativeShelfBlockEntity ? CreativeShelfBlockEntity.INFINITE : BookPower.remaining(bookAt(b));
     }
 
     /** The cube's enchants the item can take now (it supports them and they do not clash with what it has), with their holders. */
@@ -368,11 +315,11 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
             }
             if (!(level.getBlockEntity(pos) instanceof ChiseledBookShelfBlockEntity shelf)) continue;
             List<Integer> slots = new ArrayList<>();
-            for (int slot = 0; slot < shelf.getContainerSize(); slot++) if (remainingPower(shelf.getItem(slot)) > 0) slots.add(slot);
+            for (int slot = 0; slot < shelf.getContainerSize(); slot++) if (BookPower.remaining(shelf.getItem(slot)) > 0) slots.add(slot);
             Util.shuffle(slots, level.random);
             for (int slot : slots.subList(0, Math.min(slots.size(), Balance.current().pedestal().booksPerShelf()))) {
                 picked.add(new Book(pos, slot));
-                available += remainingPower(shelf.getItem(slot));
+                available += BookPower.remaining(shelf.getItem(slot));
             }
         }
         if (available < cost) {
@@ -548,7 +495,7 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
         if (!(level.getBlockEntity(b.shelf()) instanceof ChiseledBookShelfBlockEntity shelf)) return;
         ItemStack book = shelf.getItem(b.slot());
         int spent = book.getOrDefault(ModDataComponents.SPENT_POWER.get(), 0) + amount;
-        if (spent >= bookPower(book)) {
+        if (spent >= BookPower.of(book)) {
             shelf.setItem(b.slot(), new ItemStack(Books.plain(Math.max(0, Books.tier(book)))));
             level.playSound(null, b.shelf(), SoundEvents.CHISELED_BOOKSHELF_PICKUP_ENCHANTED, SoundSource.BLOCKS, 0.6F, 1.0F);
         } else {
@@ -598,27 +545,13 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
     @Override
     public boolean triggerEvent(int id, int param) {
         if (id != FIXED_EVENT) return super.triggerEvent(id, param);
-        if (level != null && level.isClientSide) burstIn = 0;
+        if (level != null && level.isClientSide) visuals.burstSoon();
         return true;
     }
 
-    private void burst() {
-        Vec3 item = Vec3.atLowerCornerOf(worldPosition).add(0.5, 1.625, 0.5);
-        for (int i = 0; i < 24; i++) {
-            double ex = item.x + spread(0.3), ey = item.y + spread(0.3), ez = item.z + spread(0.3);
-            level.addParticle(ModParticles.DRAIN_GLYPH.get(), ex, ey, ez, spread(2.4), spread(2.4), spread(2.4));
-        }
-    }
-
-    /** A random offset in [-width / 2, width / 2). */
-    private double spread(double width) {
-        return (level.random.nextDouble() - 0.5) * width;
-    }
-
     public void clientTick() {
-        if (burstIn >= 0 && burstIn-- == 0) burst();
+        visuals.tick();
         if (!busy()) return;
-        angle = (angle + speed(0) * MAX_DEGREES_PER_TICK) % 360;
         if (phaseTicks < phaseLength) phaseTicks++;
     }
 

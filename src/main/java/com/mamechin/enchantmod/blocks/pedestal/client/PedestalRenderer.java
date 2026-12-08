@@ -62,7 +62,7 @@ public class PedestalRenderer implements BlockEntityRenderer<PedestalBlockEntity
         if (strength > 0) fade.add(pose, BASE_GLOW);
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
-        pose.mulPose(Axis.YP.rotationDegrees(pedestal.angle(partialTick)));
+        pose.mulPose(Axis.YP.rotationDegrees(pedestal.visuals().angle(partialTick)));
         pose.translate(-0.5, 0, -0.5);
         draw(pose, consumer, FLYER, light, overlay);
         if (strength > 0) fade.add(pose, FLYER_GLOW);

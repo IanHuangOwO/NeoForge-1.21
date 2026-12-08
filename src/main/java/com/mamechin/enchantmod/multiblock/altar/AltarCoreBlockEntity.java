@@ -1,5 +1,6 @@
 package com.mamechin.enchantmod.multiblock.altar;
 
+import com.mamechin.enchantmod.blocks.pedestal.BookPower;
 import com.mamechin.enchantmod.blocks.pedestal.PedestalBlockEntity;
 import com.mamechin.enchantmod.blocks.pedestal.PedestalSpin;
 import com.mamechin.enchantmod.registry.ModBlockEntities;
@@ -113,7 +114,7 @@ public class AltarCoreBlockEntity extends GuidedCoreBlockEntity implements MenuP
     }
 
     private int currentPower() {
-        return PedestalBlockEntity.shelfPower(level, shelves);
+        return BookPower.onShelves(level, shelves);
     }
 
     /** The linked pedestal if it still links this altar back, else null. */
