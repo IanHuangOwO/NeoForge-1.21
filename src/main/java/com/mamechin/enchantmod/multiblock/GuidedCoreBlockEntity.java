@@ -5,7 +5,6 @@ import com.mamechin.enchantmod.registry.ModTags;
 
 import java.util.Map;
 import java.util.function.Supplier;
-import com.mamechin.enchantmod.blocks.pedestal.PedestalBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;

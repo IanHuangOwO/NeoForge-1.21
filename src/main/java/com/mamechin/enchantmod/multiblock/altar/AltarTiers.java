@@ -1,7 +1,6 @@
 package com.mamechin.enchantmod.multiblock.altar;
 
 import com.mamechin.enchantmod.balance.Balance;
-import com.mamechin.enchantmod.balance.AltarStructure;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

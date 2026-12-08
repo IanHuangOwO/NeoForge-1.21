@@ -9,6 +9,7 @@ import java.util.function.Consumer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mamechin.enchantmod.multiblock.altar.AltarStructure;
 
 /**
  * The tunable numbers of the pedestal, the altar tiers, the enchant cubes, the quills, the inkwells, the printing press, the cauldron heat sources and the book level cap, read from data packs (pure). Each lives in

@@ -173,14 +173,6 @@ public class ScribingTableBlockEntity extends BlockEntity implements MenuProvide
         return n;
     }
 
-    /** How many of the books in the slots the inkwell, quill and the player's levels pay for. */
-    public int affordable(Player player) {
-        ItemStack inkwell = inventory.getStackInSlot(INKWELL), quill = inventory.getStackInSlot(QUILL);
-        if (!(inkwell.getItem() instanceof EnchantInkwell well) || !(quill.getItem() instanceof EnchantQuill pen)) return 0;
-        return BookScribing.affordable(bookCount(), EnchantInkwell.remaining(inkwell), well.scribe().mlPerBook(), CauldronBlockEntity.INK_ML_PER_USE,
-                player.experienceLevel, pen.scribe(quill).xpPerBook(), player.hasInfiniteMaterials());
-    }
-
     /** How many of the waiting books the ink in the inkwell can pay for, whatever the player's levels; 0 without both tools. */
     public int inkBooks() {
         ItemStack inkwell = inventory.getStackInSlot(INKWELL), quill = inventory.getStackInSlot(QUILL);

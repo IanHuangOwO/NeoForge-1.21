@@ -2,9 +2,7 @@ package com.mamechin.enchantmod.blocks.cauldron;
 
 import com.mamechin.enchantmod.balance.Balance;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
@@ -19,11 +17,6 @@ public final class CauldronHeat {
         if (source == null) return 0;
         if (source.requiresLit() && state.hasProperty(BlockStateProperties.LIT) && !state.getValue(BlockStateProperties.LIT)) return 0;
         return source.tier();
-    }
-
-    /** Heat tier directly below the position; 0 when there is no (lit) heat source. */
-    public static int tierBelow(Level level, BlockPos pos) {
-        return tier(level.getBlockState(pos.below()));
     }
 
     private CauldronHeat() {}

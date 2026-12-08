@@ -12,11 +12,6 @@ import net.minecraft.world.level.material.Fluid;
 public final class InkTiers {
     private static Map<Fluid, EnchantInkwell> byFluid;
 
-    /** The ink fluid an inkwell item holds, or null when the item is not an inkwell. */
-    public static Fluid fluidFor(Item inkwell) {
-        return inkwell instanceof EnchantInkwell i ? i.getInkFluid() : null;
-    }
-
     /** The inkwell for an ink fluid, or null. Built once, after all items are registered. */
     public static EnchantInkwell inkwellFor(Fluid fluid) {
         if (byFluid == null) {

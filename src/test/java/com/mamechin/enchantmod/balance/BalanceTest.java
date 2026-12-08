@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import com.mamechin.enchantmod.multiblock.altar.AltarStructure;
 
 class BalanceTest {
     @Test

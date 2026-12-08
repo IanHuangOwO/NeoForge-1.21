@@ -7,7 +7,6 @@ import java.util.List;
 
 import com.mamechin.enchantmod.enchanting.Definitions;
 import com.mamechin.enchantmod.enchanting.EnchantGroups;
-import com.mamechin.enchantmod.enchanting.Rune;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;

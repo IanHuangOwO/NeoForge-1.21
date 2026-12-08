@@ -1,4 +1,4 @@
-package com.mamechin.enchantmod.balance;
+package com.mamechin.enchantmod.multiblock.altar;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -9,6 +9,8 @@ import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import com.mamechin.enchantmod.balance.Balance;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

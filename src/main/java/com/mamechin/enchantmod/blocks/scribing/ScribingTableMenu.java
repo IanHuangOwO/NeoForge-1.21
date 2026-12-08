@@ -1,8 +1,6 @@
 package com.mamechin.enchantmod.blocks.scribing;
 
 import com.mamechin.enchantmod.items.books.Books;
-import com.mamechin.enchantmod.items.inkwell.EnchantInkwell;
-import com.mamechin.enchantmod.items.quill.EnchantQuill;
 import com.mamechin.enchantmod.registry.ModBlocks;
 import com.mamechin.enchantmod.registry.ModMenus;
 import com.mamechin.enchantmod.registry.ModTags;
@@ -94,26 +92,6 @@ public class ScribingTableMenu extends AbstractContainerMenu {
 
     public boolean running() {
         return table != null && table.running();
-    }
-
-    public int bookCount() {
-        return table == null ? 0 : table.bookCount();
-    }
-
-    /** How many of the books the inkwell, quill and the player's levels pay for. */
-    public int affordable(Player player) {
-        return table == null ? 0 : table.affordable(player);
-    }
-
-    /** Ink per book with the inkwell in the table, or -1 without one. */
-    public int mlPerBook() {
-        return inventory.getStackInSlot(ScribingTableBlockEntity.INKWELL).getItem() instanceof EnchantInkwell well ? well.scribe().mlPerBook() : -1;
-    }
-
-    /** Levels per book with the quill in the table, or -1 without one. */
-    public int xpPerBook() {
-        ItemStack quill = inventory.getStackInSlot(ScribingTableBlockEntity.QUILL);
-        return quill.getItem() instanceof EnchantQuill pen ? pen.scribe(quill).xpPerBook() : -1;
     }
 
     /** Levels the whole run costs (the books the ink can pay for), or -1 without both tools. */

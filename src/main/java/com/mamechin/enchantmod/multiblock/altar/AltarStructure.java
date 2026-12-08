@@ -1,4 +1,4 @@
-package com.mamechin.enchantmod.balance;
+package com.mamechin.enchantmod.multiblock.altar;
 
 import java.util.ArrayList;
 import java.util.EnumMap;

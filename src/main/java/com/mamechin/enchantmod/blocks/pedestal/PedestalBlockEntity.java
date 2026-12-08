@@ -132,11 +132,6 @@ public class PedestalBlockEntity extends BlockEntity {
         return phase;
     }
 
-    /** How far the charging enchant is, 0 to 1, smoothed with the partial tick; 0 outside the charge. */
-    public float chargeProgress(float partialTick) {
-        return phase == PedestalSpin.CHARGE && phaseLength > 0 ? Math.min(1, (phaseTicks + partialTick) / phaseLength) : 0;
-    }
-
     /** Length of the current phase in ticks. */
     public int phaseLength() {
         return phaseLength;

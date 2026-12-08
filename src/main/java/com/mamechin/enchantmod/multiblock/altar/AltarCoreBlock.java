@@ -166,7 +166,7 @@ public class AltarCoreBlock extends Block implements EntityBlock {
     }
 
     /** The formed core of {@code tier} that owns the part at {@code part}, a cell of {@code kind}, or null. */
-    static BlockPos ownerOf(BlockGetter level, BlockPos part, int tier, com.mamechin.enchantmod.balance.AltarStructure.Kind kind) {
+    static BlockPos ownerOf(BlockGetter level, BlockPos part, int tier, AltarStructure.Kind kind) {
         for (var o : AltarTiers.offsets(tier, kind)) {
             BlockPos pos = part.offset(-o.dx(), -o.dy(), -o.dz());
             BlockState state = level.getBlockState(pos);
