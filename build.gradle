@@ -29,6 +29,14 @@ sourceSets.main.resources {
 repositories {
     // Add here additional repositories if required by some of the dependencies below.
     maven { url = 'https://maven.blamejared.com/' } // JEI
+    exclusiveContent { // Configured (CurseForge only)
+        forRepository { maven { name = 'CurseMaven'; url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+    exclusiveContent { // Jade, Spark, WorldEdit
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
 }
 
 base {
@@ -131,6 +139,12 @@ dependencies {
 
     // JEI for dev runtime only; vanilla-type recipes show up in it with no plugin code
     localRuntime "mezz.jei:jei-1.21.1-neoforge:19.70.0.469"
+    // Jade for dev runtime only: shows the looked-at block's name, block entity and fluid
+    localRuntime "maven.modrinth:jade:15.10.6+neoforge"
+    // dev runtime only: Spark (profiler, /spark), WorldEdit (test builds), Configured (config screens for every mod)
+    localRuntime "maven.modrinth:spark:1.10.124-neoforge"
+    localRuntime "maven.modrinth:worldedit:WTAFvuRx" // 7.3.8, the Fabric/NeoForge jar (the bare version name also matches the Bukkit build)
+    localRuntime "curse.maven:configured-457570:7276577" // Configured 2.6.3 for NeoForge 1.21.1
 
     // plain unit tests of game-free logic (BlueprintRules)
     testImplementation platform("org.junit:junit-bom:5.10.2")
