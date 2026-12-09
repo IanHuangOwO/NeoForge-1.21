@@ -1,10 +1,11 @@
-package com.mamechin.enchantmod.mobs.allay;
+package com.mamechin.enchantmod.items.allay;
 
 import java.util.List;
 import java.util.UUID;
 
 import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlock;
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.mobs.allay.AllayBinding;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -38,8 +39,17 @@ public class AllayCapsule extends Item {
         return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(KEY);
     }
 
+    /**
+     * A full capsule for the creative tab: it holds a new allay (an empty save, so the allay has its defaults when let out).
+     */
+    public static ItemStack filled(Item capsule) {
+        ItemStack stack = new ItemStack(capsule);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, t -> t.put(KEY, new CompoundTag()));
+        return stack;
+    }
+
     /** Puts the allay in the capsule and removes it from the world. */
-    static void capture(ItemStack capsule, Allay allay) {
+    public static void capture(ItemStack capsule, Allay allay) {
         CompoundTag tag = new CompoundTag();
         allay.saveWithoutId(tag);
         CustomData.update(DataComponents.CUSTOM_DATA, capsule, t -> t.put(KEY, tag));

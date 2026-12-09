@@ -41,6 +41,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ALTAR_CORE_TIER2.get());
                 output.accept(ModItems.CREATIVE_BOOKSHELF.get());
                 output.accept(ModItems.ALLAY_CAPSULE.get());
+                output.accept(com.mamechin.enchantmod.items.allay.AllayCapsule.filled(ModItems.ALLAY_CAPSULE.get()));
                 com.mamechin.enchantmod.items.yggdrasil.YggdrasilItem.stages(ModItems.YGGDRASIL.get()).forEach(output::accept);
                 output.accept(ModItems.BOOK_TIER1.get());
                 output.accept(ModItems.BOOK_TIER2.get());

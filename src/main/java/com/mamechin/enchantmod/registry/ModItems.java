@@ -61,7 +61,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ALTAR_CORE_TIER2 = ITEMS.registerSimpleBlockItem("altar_core_tier2", ModBlocks.ALTAR_CORE_TIER2);
 
     // book tiers (author, 2026-11-22): tier 0 is vanilla; vanilla textures for now
-    public static final DeferredItem<com.mamechin.enchantmod.mobs.allay.AllayCapsule> ALLAY_CAPSULE = ITEMS.registerItem("allay_capsule", com.mamechin.enchantmod.mobs.allay.AllayCapsule::new);
+    public static final DeferredItem<com.mamechin.enchantmod.items.allay.AllayCapsule> ALLAY_CAPSULE = ITEMS.registerItem("allay_capsule", com.mamechin.enchantmod.items.allay.AllayCapsule::new);
     public static final DeferredItem<com.mamechin.enchantmod.items.yggdrasil.YggdrasilItem> YGGDRASIL = ITEMS.registerItem("yggdrasil", com.mamechin.enchantmod.items.yggdrasil.YggdrasilItem::new);
     public static final DeferredItem<TierBook> BOOK_TIER1 = ITEMS.registerItem("book_tier1", p -> new TierBook(p, 1));
     public static final DeferredItem<TierBook> BOOK_TIER2 = ITEMS.registerItem("book_tier2", p -> new TierBook(p, 2));

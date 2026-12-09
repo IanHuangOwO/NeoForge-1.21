@@ -10,6 +10,7 @@ import com.mamechin.enchantmod.blocks.pedestal.PedestalPower;
 import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlockEntity;
 import com.mamechin.enchantmod.multiblock.altar.AltarTiers;
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.items.allay.AllayCapsule;
 import com.mamechin.enchantmod.items.books.Books;
 
 import net.minecraft.core.BlockPos;
