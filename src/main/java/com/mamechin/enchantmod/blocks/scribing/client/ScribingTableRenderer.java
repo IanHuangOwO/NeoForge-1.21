@@ -181,14 +181,13 @@ public class ScribingTableRenderer implements BlockEntityRenderer<ScribingTableB
         book.setTier(Books.tier(w.result()));
         book.setupAnim(time, 0.6F * open, 0.4F * open, open * 1.2F);
 
-        int color = 0xFFFFFFFF, bookLight = light;
+        int color = 0xFFFFFFFF; // the shine colour, for the halo and rays only: the book keeps its own look (author, 2026-12-09)
         float shine = t - pace.flyTicks() - pace.openTicks();
         if (shine >= 0) {
             int step = Math.min(w.rarity(), (int) (shine / pace.stepTicks()));
             float into = Math.min(1, (shine - step * pace.stepTicks()) / 4.0F); // a quick fade into each new colour
             int from = step == 0 ? 0xFFFFFFFF : 0xFF000000 | RARITY_COLORS[step - 1];
             color = FastColor.ARGB32.lerp(into, from, 0xFF000000 | RARITY_COLORS[Mth.clamp(step, BookScribing.COMMON, BookScribing.VERY_RARE)]);
-            bookLight = LightTexture.FULL_BRIGHT;
             long seed = table.getBlockPos().asLong() ^ w.start();
             for (RenderType type : new RenderType[] {RenderType.dragonRays(), RenderType.dragonRaysDepth()})
                 drawRays(pose, buffers.getBuffer(type), at.add(0, 0.1, 0), seed, shine, step, color);
@@ -198,7 +197,7 @@ public class ScribingTableRenderer implements BlockEntityRenderer<ScribingTableB
                 level.addParticle(ParticleTypes.ENCHANT, p.x, p.y + 0.6, p.z, (level.random.nextDouble() - 0.5) * 0.8, -0.3, (level.random.nextDouble() - 0.5) * 0.8);
             }
         }
-        draw(pose, cover(buffers, w.result()), at, yaw, tilt, bookLight, color);
+        draw(pose, cover(buffers, w.result()), at, yaw, tilt, light, 0xFFFFFFFF);
         if (shine >= 0) {
             int halo = FastColor.ARGB32.color(Mth.floor(HALO_ALPHA * 255 * Math.min(1, shine / RAY_GROW_TICKS)), color);
             pose.pushPose();
