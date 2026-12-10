@@ -10,6 +10,7 @@ import com.mamechin.enchantmod.blocks.shelf.CreativeShelfBlockEntity;
 import com.mamechin.enchantmod.multiblock.AreaScan;
 import com.mamechin.enchantmod.multiblock.altar.AltarCoreBlockEntity;
 import com.mamechin.enchantmod.balance.Balance;
+import com.mamechin.enchantmod.balance.PedestalBalance;
 import com.mamechin.enchantmod.items.cube.EnchantCube;
 import com.mamechin.enchantmod.registry.ModDataComponents;
 import com.mamechin.enchantmod.enchanting.CubeContents;
@@ -17,8 +18,10 @@ import com.mamechin.enchantmod.blocks.SyncedBlockEntity;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -245,16 +248,34 @@ public class PedestalBlockEntity extends SyncedBlockEntity {
     /** Picks the books and spins up; {@code chained} when it took over an altar that was already spinning for the pedestal before it. */
     private boolean begin(UUID who, Player player, boolean chained) {
         ItemStack target = inventory.getStackInSlot(ITEM), cube = inventory.getStackInSlot(CUBE);
-        var fits = run.fitting(target, cube.getOrDefault(ModDataComponents.CUBE_CONTENTS.get(), CubeContents.EMPTY));
-        if (fits.isEmpty()) {
-            tell(player, Component.translatable("message.enchantmod.pedestal.nothing"));
-            return false;
+        CubeContents contents = cube.getOrDefault(ModDataComponents.CUBE_CONTENTS.get(), CubeContents.EMPTY);
+        PedestalBalance.Transmutation transmutation = transmutation(target, cube, contents);
+        if (transmutation != null) {
+            if (!run.prepareTransmute(transmutation.result(), transmutation.power(), shelves(), player)) return false;
+        } else {
+            var fits = run.fitting(target, contents);
+            if (fits.isEmpty()) {
+                tell(player, Component.translatable("message.enchantmod.pedestal.nothing"));
+                return false;
+            }
+            if (!run.prepare(fits, shelves(), player)) return false;
         }
-        if (!run.prepare(fits, shelves(), player)) return false;
         starter = who;
         this.chained = chained;
         enter(PedestalSpin.WARMUP, Balance.current().pedestal().rampUp());
         return true;
+    }
+
+    /**
+     * The transmutation for this item and cube (author, 2026-12-09; {@code transmutations} in {@code pedestal.json}): the cube must be the
+     * listed one and empty, and the result a known item. Null when there is none.
+     */
+    private static PedestalBalance.Transmutation transmutation(ItemStack target, ItemStack cube, CubeContents contents) {
+        if (target.isEmpty() || !contents.entries().isEmpty()) return null;
+        PedestalBalance.Transmutation t = Balance.current().pedestal().transmutations().get(BuiltInRegistries.ITEM.getKey(target.getItem()).toString());
+        if (t == null || !BuiltInRegistries.ITEM.getKey(cube.getItem()).toString().equals(t.cube())) return null;
+        ResourceLocation result = ResourceLocation.tryParse(t.result());
+        return result != null && BuiltInRegistries.ITEM.containsKey(result) ? t : null;
     }
 
     /** True when this pedestal took over a spinning altar from the queue: the altar then stays at full speed through this pedestal's warm-up. */

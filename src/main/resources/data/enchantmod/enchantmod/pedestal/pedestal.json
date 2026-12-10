@@ -12,6 +12,9 @@
   "max_charge_ticks": 1200,
   "books_per_shelf": 6,
   "altar_search": { "radius": 16, "min_y": -15, "max_y": 15 },
+  "transmutations": {
+    "minecraft:raw_copper_block": { "cube": "enchantmod:enchant_cube_tier0", "result": "enchantmod:raw_orichalcum_block", "power": 20 }
+  },
   "rarities": {
     "common": 1,
     "uncommon": 2,

@@ -14,11 +14,18 @@ import com.google.gson.JsonObject;
 /**
  * Spin timing in ticks (warm-up, cool-down, and the finale from the cube's shatter to the merge into the item), the longest one enchant charges, the area the pedestal's scan looks for a formed altar core in, the cost per
  * enchant level and how much it grows with each level, how many books one shelf gives, and the book weights: rarity name to power
- * per level, enchantment id to rarity name. File {@code pedestal/pedestal.json}.
+ * per level, enchantment id to rarity name, and the transmutations (item id to what an empty cube turns it into). File
+ * {@code pedestal/pedestal.json}.
  */
 public record PedestalBalance(int rampUp, int rampDown, int finaleTicks, int drainTicksPerBook, int maxChargeTicks, Balance.Area altarSearch, int costPerLevel, double levelGrowth, int booksPerShelf,
-        Map<String, Integer> rarities, Map<String, String> enchantments, String defaultRarity) {
-    public static final PedestalBalance DEFAULT = new PedestalBalance(60, 40, 80, 100, 1200, new Balance.Area(16, -15, 15), 2, 1.19, 6, Map.of(), Map.of(), "");
+        Map<String, Integer> rarities, Map<String, String> enchantments, String defaultRarity, Map<String, Transmutation> transmutations) {
+    public static final PedestalBalance DEFAULT = new PedestalBalance(60, 40, 80, 100, 1200, new Balance.Area(16, -15, 15), 2, 1.19, 6, Map.of(), Map.of(), "", Map.of());
+
+    /**
+     * A transmutation at the pedestal (author, 2026-12-09): the item it is keyed by, with an empty enchant cube {@code cube} (item id), is
+     * charged like one enchant of {@code power} and turns into {@code result} (item id) at the end of the finale; the cube is used up.
+     */
+    public record Transmutation(String cube, String result, int power) {}
 
     /** Power per level of the enchantment {@code id} ("namespace:path"): its rarity's weight, else the default rarity's, else 1. */
     public int weight(String id) {
@@ -90,7 +97,26 @@ public record PedestalBalance(int rampUp, int rampDown, int finaleTicks, int dra
                 }
             }
         }
+        Map<String, Transmutation> transmutations = new HashMap<>();
+        JsonObject tr = child(o, "transmutations", "pedestal", warn);
+        if (tr != null) {
+            for (String item : tr.keySet()) {
+                String where = "pedestal.transmutations." + item;
+                try {
+                    JsonObject t = tr.getAsJsonObject(item);
+                    int power = integer(t, "power", -1, 1, where, warn);
+                    if (power < 1) {
+                        warn.accept(where + " ignored: needs a power of at least 1");
+                        continue;
+                    }
+                    transmutations.put(item, new Transmutation(t.get("cube").getAsString(), t.get("result").getAsString(), power));
+                } catch (RuntimeException ex) {
+                    warn.accept(where + " ignored: needs cube, result and power");
+                }
+            }
+        }
         if (!defaultRarity.isEmpty() && !rarities.containsKey(defaultRarity)) warn.accept("pedestal.default_rarity " + defaultRarity + " is unknown; unlisted enchantments are worth 1");
-        return new PedestalBalance(rampUp, rampDown, finaleTicks, drainTicksPerBook, maxChargeTicks, altarSearch, costPerLevel, levelGrowth, booksPerShelf, Map.copyOf(rarities), Map.copyOf(enchantments), defaultRarity);
+        return new PedestalBalance(rampUp, rampDown, finaleTicks, drainTicksPerBook, maxChargeTicks, altarSearch, costPerLevel, levelGrowth, booksPerShelf, Map.copyOf(rarities), Map.copyOf(enchantments), defaultRarity,
+                Map.copyOf(transmutations));
     }
 }

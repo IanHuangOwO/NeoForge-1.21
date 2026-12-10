@@ -35,3 +35,15 @@
 | The top surface found as the plinth's top | "Largest flat face" picks the widest one, not the top. | Find a top as the highest flat face wider than 8 px. Measure the reference height from the files and express other checks relative to it. |
 | A frame check breaks when the rim width changes | Fixed neighbour rows tested. | Walk texels from the area outward until the frame colour is met. |
 
+
+## Animated and tiling 2D textures (orichalcum, 2026-12-10)
+
+- `Pack2D._save` writes only `frametime`; a `frames` list, `interpolate` or a subfolder needs a hand-written `.mcmeta`. It also writes a model JSON unless `model=False`.
+- With `interpolate`, a held rest frame blends towards the next entry for its whole time: list the rest frame twice (long, then short) to hold it.
+- Texture animation runs on one global clock: every stack and every placed block plays the same frame. A pulse that travels exactly one tile length per cycle reads as one current across a wall.
+- Seamless connected lines: make each line a closed loop on the wrapped tile and check edge partners from the image. A tile that sends bundles through all four edges repeats as a grid on a wall; keep one direction dominant.
+- High-contrast lines on a storage block read as a woven lattice; tone-on-tone lines (one ramp step lighter than the metal) do not. With a shaded finish, paint a line at the lightest level among itself and its neighbours, and keep body, line and pad colour sets disjoint.
+- Procedural cube clusters at 16 px come out as round lumps; a hero item icon needs a hand-drawn pixel map (staggered boxes, light, middle and dark faces, dark seams).
+- The vanilla ingot's top face is about 36 px (3 px high): state that before promising a pattern on an ingot.
+- Hue under 45 degrees is a usable script test for "copper, not gold".
+- The art venv is `docs/art/.venv` (`../.venv/bin/python` from an art folder), with `PYTHONPATH` set to this skill's `scripts`; system `python3` has no numpy.

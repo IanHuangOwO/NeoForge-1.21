@@ -26,6 +26,18 @@ class BalanceTest {
     }
 
     @Test
+    void transmutations() {
+        List<String> warnings = new ArrayList<>();
+        PedestalBalance pedestal = Balance.parse(Map.of("pedestal", "{ \"transmutations\": {"
+                + " \"minecraft:copper_block\": { \"cube\": \"enchantmod:enchant_cube_tier0\", \"result\": \"enchantmod:orichalcum_block\", \"power\": 20 },"
+                + " \"minecraft:iron_block\": { \"cube\": \"enchantmod:enchant_cube_tier0\", \"power\": 5 },"
+                + " \"minecraft:gold_block\": { \"cube\": \"enchantmod:enchant_cube_tier0\", \"result\": \"x:y\", \"power\": 0 } } }"), warnings::add).pedestal();
+        assertEquals(Map.of("minecraft:copper_block", new PedestalBalance.Transmutation("enchantmod:enchant_cube_tier0", "enchantmod:orichalcum_block", 20)),
+                pedestal.transmutations(), "only the complete one with a power of 1 or more is kept");
+        assertEquals(3, warnings.size(), warnings.toString()); // no result; power 0 (the number, then the entry)
+    }
+
+    @Test
     void missingFilesKeepTheDefaults() {
         Balance b = Balance.parse(Map.of(), message -> {});
         assertEquals(PedestalBalance.DEFAULT, b.pedestal());

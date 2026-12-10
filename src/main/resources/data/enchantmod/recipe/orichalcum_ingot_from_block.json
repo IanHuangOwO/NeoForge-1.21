@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "orichalcum_ingot",
+  "ingredients": [ { "item": "enchantmod:orichalcum_block" } ],
+  "result": { "id": "enchantmod:orichalcum_ingot", "count": 9 }
+}

@@ -16,6 +16,7 @@ import com.mamechin.enchantmod.registry.ModDataComponents;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -28,7 +29,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
@@ -37,8 +40,9 @@ import net.minecraft.world.level.block.entity.ChiseledBookShelfBlockEntity;
 /**
  * One enchanting at a pedestal, from the books picked to the enchants fixed (moved out of {@link PedestalBlockEntity}, which keeps the
  * phases, the scan and the queue at the altar): the cube's fitting enchants are rolled and charged one at a time, their power drawn from
- * the picked books ({@link PedestalPower#allot}), and fixed onto the item at the end of the finale. Its fields are saved and synced with
- * the pedestal, under the same keys as before the split.
+ * the picked books ({@link PedestalPower#allot}), and fixed onto the item at the end of the finale. A transmutation (author, 2026-12-09:
+ * a raw copper block and an empty tier 0 cube make a raw orichalcum block) runs the same way as one charge of a fixed power, and the item turns into
+ * the result at the end of the finale. Its fields are saved and synced with the pedestal, under the same keys as before the split.
  */
 final class PedestalRun {
     /** A picked book: its shelf and slot. */
@@ -47,7 +51,13 @@ final class PedestalRun {
     /** What book {@code book} (an index into {@link #books}) gives to the enchant charging now. */
     record Feed(int book, int amount) {}
 
+    /** The queue entry of a transmutation; not an enchantment id, so {@link #enchantment} finds nothing for it. */
+    private static final String TRANSMUTE = "#transmute";
+
     private final PedestalBlockEntity pedestal;
+    /** The transmutation in progress: what the item becomes (item id) and its power; empty when enchanting. */
+    private String transmuteResult = "";
+    private int transmutePower;
     /** The books picked to pay for the enchanting in progress, in the order they are drawn from. Synced (the client draws ribbons from them). */
     final List<Book> books = new ArrayList<>();
     /** The cube's enchants still to charge, in order, as enchantment ids. */
@@ -99,8 +109,25 @@ final class PedestalRun {
      * enchant at the highest level it can roll (author, 2026-11-23: checked up front). False, with the player told why, when they do not.
      */
     boolean prepare(List<Map.Entry<CubeContents.Entry, Holder<Enchantment>>> fits, List<BlockPos> shelves, Player player) {
-        Level level = level();
         int cost = fits.stream().mapToInt(e -> tuning().cost(e.getKey().enchantment(), e.getKey().chances().stream().mapToInt(CubeContents.Chance::level).max().orElse(0))).sum();
+        if (!pick(cost, shelves, player)) return false;
+        transmuteResult = "";
+        fits.forEach(e -> queue.add(e.getKey().enchantment()));
+        return true;
+    }
+
+    /** Picks the books for a transmutation into {@code result} (item id) costing {@code power}, like {@link #prepare}. */
+    boolean prepareTransmute(String result, int power, List<BlockPos> shelves, Player player) {
+        if (!pick(power, shelves, player)) return false;
+        transmuteResult = result;
+        transmutePower = power;
+        queue.add(TRANSMUTE);
+        return true;
+    }
+
+    /** Picks books holding {@code cost} power and resets the run with an empty queue; false, with the player told why, when they cannot. */
+    private boolean pick(int cost, List<BlockPos> shelves, Player player) {
+        Level level = level();
         List<BlockPos> order = new ArrayList<>(shelves);
         Util.shuffle(order, level.random);
         List<Book> picked = new ArrayList<>();
@@ -128,7 +155,6 @@ final class PedestalRun {
         books.clear();
         books.addAll(picked);
         queue.clear();
-        fits.forEach(e -> queue.add(e.getKey().enchantment()));
         feeds.clear();
         trail.clear();
         fixed.clear();
@@ -159,6 +185,11 @@ final class PedestalRun {
         CubeContents contents = cube.getOrDefault(ModDataComponents.CUBE_CONTENTS.get(), CubeContents.EMPTY);
         while (!queue.isEmpty()) {
             String id = queue.remove(0);
+            if (id.equals(TRANSMUTE)) { // charged like one enchant, no roll
+                if (target.isEmpty()) continue;
+                charge(id, 0, transmutePower);
+                return;
+            }
             Holder<Enchantment> holder = enchantment(id);
             CubeContents.Entry entry = contents.entries().stream().filter(e -> e.enchantment().equals(id)).findFirst().orElse(null);
             if (holder == null || entry == null || target.isEmpty() || !EnchantmentHelper.isEnchantmentCompatible(haveAndCharged(target), holder)) continue;
@@ -167,22 +198,30 @@ final class PedestalRun {
                 failed++;
                 continue;
             }
-            int cost = tuning().cost(id, rolled);
-            int[] remaining = new int[books.size()];
-            for (int i = 0; i < books.size(); i++) remaining[i] = remaining(books.get(i));
-            int[] taken = PedestalPower.allot(remaining, cost);
-            if (taken == null) {
-                stop("message.enchantmod.pedestal.lost_book");
-                return;
-            }
-            feeds.clear();
-            for (int i = 0; i < taken.length; i++) if (taken[i] > 0) feeds.add(new Feed(i, taken[i]));
-            current = id;
-            currentLevel = rolled;
-            pedestal.enter(PedestalSpin.CHARGE, PedestalSpin.chargeTicks(feeds.size(), tuning().drainTicksPerBook(), tuning().maxChargeTicks()));
+            charge(id, rolled, tuning().cost(id, rolled));
             return;
         }
         stop(null);
+    }
+
+    /**
+     * Starts charging {@code id} at {@code level} for {@code cost} power, drawn from the picked books in order. False when the books no
+     * longer hold it (a book went missing): the run stops.
+     */
+    private boolean charge(String id, int level, int cost) {
+        int[] remaining = new int[books.size()];
+        for (int i = 0; i < books.size(); i++) remaining[i] = remaining(books.get(i));
+        int[] taken = PedestalPower.allot(remaining, cost);
+        if (taken == null) {
+            stop("message.enchantmod.pedestal.lost_book");
+            return false;
+        }
+        feeds.clear();
+        for (int i = 0; i < taken.length; i++) if (taken[i] > 0) feeds.add(new Feed(i, taken[i]));
+        current = id;
+        currentLevel = level;
+        pedestal.enter(PedestalSpin.CHARGE, PedestalSpin.chargeTicks(feeds.size(), tuning().drainTicksPerBook(), tuning().maxChargeTicks()));
+        return true;
     }
 
     /** The item's enchantments and those charged so far, which are only fixed onto it at the end of the finale. */
@@ -210,7 +249,7 @@ final class PedestalRun {
         for (Feed f : feeds) spend(books.get(f.book()), f.amount());
         trail.addAll(feeds);
         feeds.clear();
-        if (enchantment(current) != null) {
+        if (current.equals(TRANSMUTE) || enchantment(current) != null) {
             fixed.add(current + "|" + currentLevel);
             level().playSound(null, pedestal.getBlockPos(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
@@ -221,8 +260,16 @@ final class PedestalRun {
     void finish() {
         ItemStack target = pedestal.inventory().getStackInSlot(PedestalBlockEntity.ITEM);
         List<Component> names = new ArrayList<>();
+        Component transmuted = null;
         for (String f : fixed) {
             String[] parts = f.split("\\|");
+            if (parts[0].equals(TRANSMUTE)) { // the item turns into the result
+                Item result = BuiltInRegistries.ITEM.getOptional(ResourceLocation.tryParse(transmuteResult)).orElse(Items.AIR);
+                if (target.isEmpty() || result == Items.AIR) continue;
+                target = new ItemStack(result);
+                transmuted = target.getHoverName();
+                continue;
+            }
             Holder<Enchantment> holder = enchantment(parts[0]);
             if (holder == null || target.isEmpty()) continue;
             int lvl = Integer.parseInt(parts[1]);
@@ -233,8 +280,10 @@ final class PedestalRun {
         level().playSound(null, pedestal.getBlockPos(), SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.8F, 1.2F);
         pedestal.fixedEvent();
         PedestalBlockEntity.tell(pedestal.player(), !stopReason.isEmpty() ? Component.translatable(stopReason)
+                : transmuted != null ? Component.translatable("message.enchantmod.pedestal.transmuted", transmuted)
                 : Component.translatable("message.enchantmod.pedestal.done", ComponentUtils.formatList(names, Component.literal(", "))));
         stopReason = "";
+        transmuteResult = "";
         pedestal.enter(PedestalSpin.COOLDOWN, tuning().rampDown());
     }
 
@@ -262,7 +311,9 @@ final class PedestalRun {
     }
 
     private Holder<Enchantment> enchantment(String id) {
-        return level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(ResourceKey.create(Registries.ENCHANTMENT, ResourceLocation.parse(id))).orElse(null);
+        ResourceLocation rl = ResourceLocation.tryParse(id); // null for the transmutation entry
+        if (rl == null) return null;
+        return level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).get(ResourceKey.create(Registries.ENCHANTMENT, rl)).orElse(null);
     }
 
     /**
@@ -310,6 +361,8 @@ final class PedestalRun {
         tag.putInt("current_level", currentLevel);
         tag.putInt("failed", failed);
         tag.putString("stop_reason", stopReason);
+        tag.putString("transmute_result", transmuteResult);
+        tag.putInt("transmute_power", transmutePower);
     }
 
     void load(CompoundTag tag) {
@@ -328,6 +381,8 @@ final class PedestalRun {
         currentLevel = tag.getInt("current_level");
         failed = tag.getInt("failed");
         stopReason = tag.getString("stop_reason");
+        transmuteResult = tag.getString("transmute_result");
+        transmutePower = tag.getInt("transmute_power");
     }
 
     private static ListTag saveFeeds(List<Feed> list) {

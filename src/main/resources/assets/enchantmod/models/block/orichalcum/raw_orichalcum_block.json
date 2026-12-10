@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "enchantmod:block/orichalcum/raw_orichalcum_block"
+  }
+}

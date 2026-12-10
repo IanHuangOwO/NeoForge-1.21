@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "enchantmod:raw_orichalcum_block"
+    }
+  ],
+  "result": {
+    "id": "enchantmod:raw_orichalcum",
+    "count": 9
+  }
+}

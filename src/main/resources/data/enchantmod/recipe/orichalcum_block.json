@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [ "###", "###", "###" ],
+  "key": { "#": { "item": "enchantmod:orichalcum_ingot" } },
+  "result": { "id": "enchantmod:orichalcum_block", "count": 1 }
+}

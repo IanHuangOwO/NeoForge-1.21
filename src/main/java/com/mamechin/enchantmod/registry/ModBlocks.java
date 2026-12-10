@@ -35,6 +35,12 @@ public final class ModBlocks {
     public static final DeferredBlock<TemplateShelfBlock> TEMPLATE_SHELF = BLOCKS.registerBlock("template_shelf",
             TemplateShelfBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.CHISELED_BOOKSHELF).noOcclusion());
 
+    /** Orichalcum (author, 2026-12-09): a metal; its raw block is made at the pedestal from a raw copper block and an empty tier 0 enchant cube (2026-12-10). */
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> ORICHALCUM_BLOCK = BLOCKS.registerSimpleBlock("orichalcum_block",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.GOLD_BLOCK));
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> RAW_ORICHALCUM_BLOCK = BLOCKS.registerSimpleBlock("raw_orichalcum_block",
+            BlockBehaviour.Properties.ofFullCopy(Blocks.RAW_GOLD_BLOCK));
+
     public static final DeferredBlock<PrintingPressBlock> PRINTING_PRESS = BLOCKS.registerBlock("printing_press",
             PrintingPressBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.ANVIL).noOcclusion());
 
