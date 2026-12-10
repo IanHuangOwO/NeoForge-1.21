@@ -164,6 +164,7 @@ public class CauldronTier0 extends AbstractCauldronBlock implements EntityBlock 
             for (int i = 0; i < inv.getSlots(); i++) {
                 Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), inv.getStackInSlot(i));
             }
+            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), cauldron.output());
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

@@ -1,0 +1,12 @@
+{
+  "type": "enchantmod:cauldron_brewing",
+  "ingredients": [
+    { "item": "enchantmod:lapis_dust", "count": 8 },
+    { "item": "minecraft:amethyst_shard" }
+  ],
+  "base_fluid": "minecraft:water",
+  "fluid_ml": 4000,
+  "result": { "id": "enchantmod:enchant_cube_tier0" },
+  "brew_ticks": 200,
+  "min_heat": 1
+}

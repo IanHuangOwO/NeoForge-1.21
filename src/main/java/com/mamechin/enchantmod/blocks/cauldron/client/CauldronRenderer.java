@@ -46,6 +46,9 @@ public class CauldronRenderer implements BlockEntityRenderer<CauldronBlockEntity
     private static final float DIVE_TICKS = 14.0F;   // fall into the liquid
     private static final float STAGGER_TICKS = 3.0F; // delay between item types
 
+    /** An item brew's result: grows from this size to {@link #SOLID_SIZE} (blocks) on the cauldron floor as the liquid sets round it. */
+    private static final float SOLID_START = 0.1F, SOLID_SIZE = 0.5F;
+
     private final ItemRenderer itemRenderer;
     private final Font font;
 
@@ -69,7 +72,9 @@ public class CauldronRenderer implements BlockEntityRenderer<CauldronBlockEntity
             cauldron.view.brewAnimStart = time - cauldron.getProgress(); // joins a running brew at the right point
         }
 
-        renderLiquid(cauldron, level, pose, buffer, ignoredLight, time, brewing);
+        CauldronBrewingRecipe recipe = brewing ? activeRecipe(cauldron, level) : null;
+        renderLiquid(cauldron, level, pose, buffer, ignoredLight, time, recipe);
+        renderSolid(cauldron, level, pose, buffer, ignoredLight, time, recipe);
 
         List<ItemStack> types = cauldron.view.types(cauldron.inventory);
         List<Integer> counts = cauldron.view.counts(cauldron.inventory);
@@ -146,24 +151,30 @@ public class CauldronRenderer implements BlockEntityRenderer<CauldronBlockEntity
      * Colours: CauldronColors; opacity: LIQUID_ALPHA.
      */
     private void renderLiquid(CauldronBlockEntity cauldron, net.minecraft.world.level.Level level,
-            PoseStack pose, MultiBufferSource buffer, int light, float time, boolean brewing) {
+            PoseStack pose, MultiBufferSource buffer, int light, float time, CauldronBrewingRecipe recipe) {
         int lvl = cauldron.getBlockState().getValue(CauldronTier0.LEVEL);
         LiquidView view = cauldron.view.liquid;
         if (lvl == 0 && view.alpha < 0.01F) return; // empty and fully faded: nothing to draw or ease
 
         int rgb = CauldronColors.of(BuiltInRegistries.FLUID.getKey(cauldron.getFluid()));
-        if (brewing && cauldron.getActiveRecipeId() != null
-                && level.getRecipeManager().byKey(cauldron.getActiveRecipeId()).map(h -> h.value()).orElse(null) instanceof CauldronBrewingRecipe recipe) {
-            float t = Mth.clamp((time - cauldron.view.brewAnimStart) / cauldron.brewTicks(recipe), 0.0F, 1.0F);
+        float setting = -1; // an item brew's progress: the liquid sinks and clears as it sets into the item
+        if (recipe != null) {
+            float t = brewFraction(cauldron, recipe, time);
+            if (recipe.makesItem()) setting = t;
             int from = CauldronColors.of(recipe.baseFluid());
-            int to = CauldronColors.of(recipe.resultFluid());
+            int to = CauldronColors.of(recipe.colourFluid());
             rgb = (int) Mth.lerp(t, from >> 16 & 255, to >> 16 & 255) << 16
                     | (int) Mth.lerp(t, from >> 8 & 255, to >> 8 & 255) << 8
                     | (int) Mth.lerp(t, from & 255, to & 255);
         }
         float floor = cauldron.size().surface(0);
         float targetTop = lvl == 0 ? view.top : cauldron.size().surface(lvl) + 0.002F;
-        view.update(time, lvl == 0 && view.top == 0 ? floor : targetTop, lvl == 0 ? 0.0F : LIQUID_ALPHA, rgb);
+        float targetAlpha = lvl == 0 ? 0.0F : LIQUID_ALPHA;
+        if (setting >= 0) {
+            targetTop = Mth.lerp(setting, targetTop, floor + 0.01F);
+            targetAlpha = LIQUID_ALPHA * (1 - setting * setting);
+        }
+        view.update(time, lvl == 0 && view.top == 0 ? floor : targetTop, targetAlpha, rgb);
         if (view.alpha < 0.01F) return;
 
         float min = 2.0F / 16.0F, max = 14.0F / 16.0F;
@@ -179,6 +190,38 @@ public class CauldronRenderer implements BlockEntityRenderer<CauldronBlockEntity
             vc.addVertex(m, c[0], view.top, c[1]).setColor((int) view.r, (int) view.g, (int) view.b, (int) (view.alpha * 255))
                     .setUv(c[2], c[3]).setLight(light).setNormal(pose.last(), 0, 1, 0);
         }
+    }
+
+    /**
+     * The item an item brew makes: while brewing it grows on the cauldron floor (eased out) as the liquid sinks round it; once made it
+     * rests there at full size until taken. Drawn with the item's own model, so a block-like item shows as a solid cube.
+     */
+    private void renderSolid(CauldronBlockEntity cauldron, net.minecraft.world.level.Level level, PoseStack pose, MultiBufferSource buffer,
+            int light, float time, CauldronBrewingRecipe recipe) {
+        ItemStack shown = cauldron.output();
+        float size = SOLID_SIZE;
+        if (shown.isEmpty()) {
+            if (recipe == null || !recipe.makesItem()) return;
+            shown = recipe.result();
+            float t = brewFraction(cauldron, recipe, time);
+            size = Mth.lerp(1 - (1 - t) * (1 - t), SOLID_START, SOLID_SIZE);
+        }
+        pose.pushPose();
+        pose.translate(0.5F, cauldron.size().surface(0) + size / 2, 0.5F);
+        pose.scale(size, size, size);
+        itemRenderer.renderStatic(shown, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffer, level, (int) cauldron.getBlockPos().asLong());
+        pose.popPose();
+    }
+
+    /** The running brew's recipe, looked up on the client from its id; null when unknown. */
+    private static CauldronBrewingRecipe activeRecipe(CauldronBlockEntity cauldron, net.minecraft.world.level.Level level) {
+        if (cauldron.getActiveRecipeId() == null) return null;
+        return level.getRecipeManager().byKey(cauldron.getActiveRecipeId()).map(h -> h.value()).orElse(null) instanceof CauldronBrewingRecipe r ? r : null;
+    }
+
+    /** How far the brew is, 0 to 1, by the client's animation clock. */
+    private static float brewFraction(CauldronBlockEntity cauldron, CauldronBrewingRecipe recipe, float time) {
+        return Mth.clamp((time - cauldron.view.brewAnimStart) / cauldron.brewTicks(recipe), 0.0F, 1.0F);
     }
 
     /** Smooth pseudo-random value in [-1, 1]: weighted sum of three sines with unrelated speeds. */

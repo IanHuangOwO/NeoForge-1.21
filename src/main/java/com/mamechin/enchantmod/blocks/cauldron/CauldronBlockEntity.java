@@ -32,8 +32,9 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
- * Holds one fluid (water, liquid of enchanting or an ink tier) in exact ml, the 8-slot ingredient inventory and the
- * brew progress. The blockstate (LEVEL, CONTENT) is only a coarse copy for models and comparators.
+ * Holds one fluid (water, liquid of enchanting or an ink tier) in exact ml, the 8-slot ingredient inventory, the
+ * brew progress and the item an item brew made (it sits in the empty cauldron until taken). The blockstate (LEVEL, CONTENT) is
+ * only a coarse copy for models and comparators.
  */
 public class CauldronBlockEntity extends SyncedBlockEntity {
     public static final int BATCH_ML = 1000;
@@ -78,6 +79,7 @@ public class CauldronBlockEntity extends SyncedBlockEntity {
     private RecipeHolder<CauldronBrewingRecipe> activeRecipe; // resolved from activeRecipeId
     private ResourceLocation activeRecipeId;
     private int progress;
+    private ItemStack output = ItemStack.EMPTY; // made by an item brew; the cauldron takes no fluid while it holds one
 
     /** Exposes the cauldron as a 1000 mB tank of one fluid at a time; locked while brewing. */
     public final IFluidHandler fluidHandler = new IFluidHandler() {
@@ -104,7 +106,7 @@ public class CauldronBlockEntity extends SyncedBlockEntity {
         @Override
         public int fill(FluidStack resource, FluidAction action) {
             int room = size.capacityMl() - amountMl;
-            if (resource.isEmpty() || brewing || room <= 0 || !isAccepted(resource.getFluid())) return 0;
+            if (resource.isEmpty() || brewing || !output.isEmpty() || room <= 0 || !isAccepted(resource.getFluid())) return 0;
             ResourceLocation id = BuiltInRegistries.FLUID.getKey(resource.getFluid());
             if (amountMl > 0 && !id.equals(fluidId)) return 0; // never mix fluids
             int accepted = Math.min(room, resource.getAmount());
@@ -225,9 +227,22 @@ public class CauldronBlockEntity extends SyncedBlockEntity {
         return hasRoom;
     }
 
-    /** True when the recipe's base fluid is what the cauldron holds. */
+    /** True when the recipe's base fluid is what the cauldron holds, in an amount the recipe takes. */
     public boolean holdsBaseOf(CauldronBrewingRecipe recipe) {
-        return amountMl > 0 && fluidId.equals(recipe.baseFluid());
+        return amountMl > 0 && fluidId.equals(recipe.baseFluid()) && recipe.fitsAmount(amountMl);
+    }
+
+    /** The item an item brew made, still in the cauldron; empty when there is none. */
+    public ItemStack output() {
+        return output;
+    }
+
+    /** Takes the made item out of the cauldron (server). */
+    public ItemStack takeOutput() {
+        ItemStack out = output;
+        output = ItemStack.EMPTY;
+        sync();
+        return out;
     }
 
     public void setAmountMl(int ml) {
@@ -286,12 +301,27 @@ public class CauldronBlockEntity extends SyncedBlockEntity {
             syncState();
         } else if (progress >= brewTicks(recipe)) {
             recipe.consume(inventory, batches());
-            fluidId = recipe.resultFluid();
             stopBrewing();
-            level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1.0F, 1.0F);
-            syncState();
-            burst();
+            if (recipe.makesItem()) { // the whole fluid has solidified into the item
+                output = recipe.result().copy();
+                setAmountMl(0);
+                level.playSound(null, worldPosition, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.0F, 1.0F);
+                sync();
+                sparkle();
+            } else {
+                fluidId = recipe.resultFluid().orElseThrow();
+                level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW, SoundSource.BLOCKS, 1.0F, 1.0F);
+                syncState();
+                burst();
+            }
         }
+    }
+
+    /** Enchant glyphs drawn into the new item when an item brew finishes. */
+    private void sparkle() {
+        if (!(level instanceof ServerLevel server)) return;
+        double y = worldPosition.getY() + size.surface(0) + 0.25;
+        server.sendParticles(ParticleTypes.ENCHANT, worldPosition.getX() + 0.5, y, worldPosition.getZ() + 0.5, BURST_COUNT, 0.3, 0.3, 0.3, 0.6);
     }
 
     /** A burst of small bubbles popping off the liquid when a brew finishes. */
@@ -326,6 +356,7 @@ public class CauldronBlockEntity extends SyncedBlockEntity {
         tag.putInt("Progress", progress);
         if (activeRecipeId != null) tag.putString("Recipe", activeRecipeId.toString());
         tag.put("Inventory", inventory.serializeNBT(registries));
+        if (!output.isEmpty()) tag.put("Output", output.save(registries));
     }
 
     @Override
@@ -338,6 +369,7 @@ public class CauldronBlockEntity extends SyncedBlockEntity {
         activeRecipeId = tag.contains("Recipe") ? ResourceLocation.parse(tag.getString("Recipe")) : null;
         activeRecipe = null;
         inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
+        output = ItemStack.parseOptional(registries, tag.getCompound("Output"));
         inventoryDirty = true;
         view.markItemsDirty();
     }

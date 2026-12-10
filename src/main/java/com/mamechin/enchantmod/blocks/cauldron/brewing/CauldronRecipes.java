@@ -9,6 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 
 /** Server-side recipe lookups plus a cached set of every item any recipe accepts. */
@@ -35,7 +36,8 @@ public final class CauldronRecipes {
         if (acceptedGeneration != generation) {
             Set<Item> items = new HashSet<>();
             for (RecipeHolder<CauldronBrewingRecipe> holder : all(level)) {
-                for (Ingredient ingredient : holder.value().ingredients()) {
+                for (SizedIngredient sized : holder.value().ingredients()) {
+                    Ingredient ingredient = sized.ingredient();
                     for (ItemStack s : ingredient.getItems()) items.add(s.getItem());
                 }
             }
